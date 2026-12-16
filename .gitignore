@@ -51,5 +51,9 @@ vite.config.*.timestamp*
 __pycache__/
 *.pyc
 
+# Hemligheter
+.env
+.env.local
+
 # Nedladdade låtar, uppdelade spår och egna publikljud
 /data

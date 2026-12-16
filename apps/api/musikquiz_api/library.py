@@ -26,6 +26,10 @@ class Song(BaseModel):
     error: str | None = None
     duration: float | None = None
     url: str | None = None
+    # YouTube-sökfråga när url saknas, t.ex. från en Spotify-import.
+    searchQuery: str | None = None
+    # Önskad längd i sekunder, används för att välja rätt YouTube-träff.
+    targetDuration: float | None = None
     created: float
 
 
@@ -57,8 +61,21 @@ class Library:
         with self._lock:
             return self._songs.get(song_id)
 
-    def create(self, title: str, url: str | None = None) -> Song:
-        song = Song(id=uuid.uuid4().hex, title=title, url=url, created=time.time())
+    def create(
+        self,
+        title: str,
+        url: str | None = None,
+        search_query: str | None = None,
+        target_duration: float | None = None,
+    ) -> Song:
+        song = Song(
+            id=uuid.uuid4().hex,
+            title=title,
+            url=url,
+            searchQuery=search_query,
+            targetDuration=target_duration,
+            created=time.time(),
+        )
         self.directory(song.id).mkdir()
         with self._lock:
             self._songs[song.id] = song

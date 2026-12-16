@@ -87,6 +87,36 @@ const GROUPS: { title: string; sliders: SliderSpec[] }[] = [
   },
 ];
 
+/** Hur mycket av mixen som hörs. 0 är originalet, 1 är mixen. */
+export function MasterSlider({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="slider master-slider">
+      <span className="slider-head">
+        <span>Mixstyrka</span>
+        <output>{percent(value)}</output>
+      </span>
+      <input
+        type="range"
+        aria-label="Mixstyrka"
+        min={0}
+        max={1}
+        step={0.01}
+        value={value}
+        onChange={(event) =>
+          onChange(Math.min(1, Math.max(0, Math.round(Number(event.target.value) * 100) / 100)))
+        }
+      />
+      <span className="slider-hint">0 % är originalet, 100 % mixen</span>
+    </label>
+  );
+}
+
 interface MixControlsProps {
   settings: MixSettings;
   onChange: (settings: MixSettings) => void;

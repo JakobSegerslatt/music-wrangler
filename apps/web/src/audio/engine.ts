@@ -4,6 +4,8 @@ export type StemBuffers = Record<Stem, AudioBuffer>;
 
 const FADE_IN_SECONDS = 0.02;
 const FADE_OUT_SECONDS = 0.5;
+/** Intoning när man trycker på Spela klippet. Exporten behåller den korta intoningen. */
+export const PLAY_FADE_IN_SECONDS = 1;
 
 /** Styrka på de effekter som inte har ett eget reglage. */
 const TUNING = {
@@ -27,7 +29,7 @@ const TUNING = {
  * Effektkedjan. Samma kedja byggs för uppspelning och för export, så att det
  * exporterade klippet låter som det man hörde.
  */
-interface Graph {
+export interface Graph {
   ctx: BaseAudioContext;
   stemGains: Record<Stem, GainNode>;
   musicGain: GainNode;
@@ -94,7 +96,7 @@ function makeDistortionCurve(drive: number): Float32Array<ArrayBuffer> {
   return curve;
 }
 
-function buildGraph(ctx: BaseAudioContext): Graph {
+export function buildGraph(ctx: BaseAudioContext): Graph {
   const bus = ctx.createGain();
   const stemGains = {} as Record<Stem, GainNode>;
   for (const stem of STEMS) {
@@ -203,7 +205,7 @@ function buildGraph(ctx: BaseAudioContext): Graph {
 }
 
 /** `smooth` glider till de nya värdena, så att reglage inte knäpper under uppspelning. */
-function applySettings(graph: Graph, s: MixSettings, smooth: boolean): void {
+export function applySettings(graph: Graph, s: MixSettings, smooth: boolean): void {
   const { ctx } = graph;
   const set = (param: AudioParam, value: number) => {
     if (smooth) param.setTargetAtTime(value, ctx.currentTime, 0.015);
@@ -239,12 +241,13 @@ function applySettings(graph: Graph, s: MixSettings, smooth: boolean): void {
   set(graph.crowdGain.gain, TUNING.crowdGain * s.crowd);
 }
 
-interface Sources {
+export interface Sources {
   stems: AudioBufferSourceNode[];
   crowd: AudioBufferSourceNode | null;
 }
 
-function startSources(
+/** Startar spår och publikljud vid en given ljudklocka. */
+export function startSources(
   graph: Graph,
   buffers: StemBuffers,
   crowd: AudioBuffer | null,
@@ -345,10 +348,14 @@ export class Player {
   private anchorTime = 0;
   private anchorPosition = 0;
   private playRequest = 0;
+  /** Volym efter effektkedjan, så att en intoning gäller både musiken och sorlet. */
+  private readonly level = this.ctx.createGain();
+  /** Pågående intoning. Startas om tillsammans med klippet om regionen ändras under den. */
+  private fade: { from: number; until: number } | null = null;
 
   constructor(settings: MixSettings) {
     this.settings = settings;
-    this.graph.output.connect(this.ctx.destination);
+    this.graph.output.connect(this.level).connect(this.ctx.destination);
     applySettings(this.graph, settings, false);
   }
 
@@ -397,7 +404,7 @@ export class Player {
     if (changed && this.playing) void this.play();
   }
 
-  async play(): Promise<void> {
+  async play(fadeInSeconds = 0): Promise<void> {
     if (!this.buffers || this.region.end <= this.region.start) return;
     // Ett senare play() eller stop() under väntan gör det här anropet inaktuellt.
     const request = ++this.playRequest;
@@ -405,6 +412,7 @@ export class Player {
     if (request !== this.playRequest) return;
     this.stopSources();
     const when = this.ctx.currentTime + 0.03;
+    this.scheduleLevel(when, fadeInSeconds);
     this.sources = startSources(
       this.graph,
       this.buffers,
@@ -420,7 +428,27 @@ export class Player {
 
   stop(): void {
     this.playRequest++;
+    this.fade = null;
+    const now = this.ctx.currentTime;
+    this.level.gain.cancelScheduledValues(now);
+    this.level.gain.setValueAtTime(1, now);
     this.stopSources();
+  }
+
+  /** Tona in från tystnad, eller fortsätt en intoning som redan är igång. */
+  private scheduleLevel(when: number, fadeInSeconds: number): void {
+    const gain = this.level.gain;
+    gain.cancelScheduledValues(when);
+    if (fadeInSeconds > 0) this.fade = { from: when, until: when + fadeInSeconds };
+    const fade = this.fade;
+    if (fade && when < fade.until) {
+      const level = Math.min(1, Math.max(0, (when - fade.from) / (fade.until - fade.from)));
+      gain.setValueAtTime(level, when);
+      gain.linearRampToValueAtTime(1, fade.until);
+      return;
+    }
+    this.fade = null;
+    gain.setValueAtTime(1, when);
   }
 
   private stopSources(): void {

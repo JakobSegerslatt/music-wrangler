@@ -46,6 +46,20 @@ export const ORIGINAL: MixSettings = {
   speed: 1,
 };
 
+/**
+ * Skalar mixen mot originalet. 0 ger originalet, 1 ger mixen oförändrad,
+ * och värden däremellan går rakt däremellan på varje reglage.
+ */
+export function blendSettings(active: MixSettings, amount: number): MixSettings {
+  if (!(amount > 0)) return ORIGINAL;
+  if (amount >= 1) return active;
+  const blended = { ...ORIGINAL };
+  for (const key of Object.keys(ORIGINAL) as (keyof MixSettings)[]) {
+    blended[key] = ORIGINAL[key] + (active[key] - ORIGINAL[key]) * amount;
+  }
+  return blended;
+}
+
 export interface Preset {
   id: string;
   label: string;
@@ -53,11 +67,11 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-  { id: 'original', label: 'Original', settings: ORIGINAL },
-  { id: 'no-vocals', label: 'Utan sång', settings: { ...ORIGINAL, vocals: 0 } },
+  { id: 'original', label: '🎵 Original', settings: ORIGINAL },
+  { id: 'no-vocals', label: '🎤 Utan sång', settings: { ...ORIGINAL, vocals: 0 } },
   {
     id: 'beer-tent',
-    label: 'Öltält',
+    label: '🍺 Öltält',
     settings: {
       vocals: 0,
       drums: 1,
@@ -74,8 +88,26 @@ export const PRESETS: Preset[] = [
     },
   },
   {
+    id: 'beer-tent-outside',
+    label: '⛺ Öltält utanför',
+    settings: {
+      vocals: 0.15,
+      drums: 1,
+      bass: 1,
+      other: 1,
+      bassDb: 4,
+      trebleDb: -12,
+      muffle: 0.5,
+      tinny: 0.35,
+      reverb: 0.4,
+      roomSeconds: 2.6,
+      crowd: 0.55,
+      speed: 1,
+    },
+  },
+  {
     id: 'club',
-    label: 'Klubb',
+    label: '\u{1FAA9} Klubb',
     settings: {
       vocals: 0,
       drums: 1,
@@ -93,4 +125,4 @@ export const PRESETS: Preset[] = [
   },
 ];
 
-export const DEFAULT_CLIP_SECONDS = 15;
+export const DEFAULT_CLIP_SECONDS = 30;

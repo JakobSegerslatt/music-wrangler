@@ -8,7 +8,7 @@ Gör musikklipp som är svårare att känna igen. Appen hämtar en låt från en
 npm start
 ```
 
-Öppna sedan <http://localhost:4200>. Kommandot startar både servern (port 8000) och webbappen (port 4200).
+Öppna sedan <http://localhost:4200> på den här datorn. Webbappen lyssnar också på det lokala nätverket, så en mobil eller en annan dator på samma wifi når den på `http://<datorns ip>:4200`. Servern på port 8000 stannar på den här datorn, och webbappen skickar vidare anropen dit.
 
 ## Installera på en ny dator
 

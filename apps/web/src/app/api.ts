@@ -1,4 +1,4 @@
-import { Stem } from '../audio/settings';
+import { MixSettings, Region, Stem } from '../audio/settings';
 
 export type SongStatus =
   | 'queued'
@@ -22,6 +22,25 @@ export interface Ambience {
   url: string;
 }
 
+/** En låt i ett set. Inställningar som är null ärvs från setet. */
+export interface SongSetup {
+  songId: string;
+  settings: Partial<MixSettings> | null;
+  region: Region | null;
+  clipName: string | null;
+  ambience: string | null;
+}
+
+/** En spellista. Ljudet gäller alla låtar som inte har en egen mix. */
+export interface QuizSet {
+  id: string;
+  name: string;
+  created: number;
+  settings: Partial<MixSettings> | null;
+  ambience: string | null;
+  songs: SongSetup[];
+}
+
 async function check(response: Response): Promise<Response> {
   if (response.ok) return response;
   let message = `Servern svarade ${response.status}.`;
@@ -42,17 +61,47 @@ export function listSongs(): Promise<Song[]> {
   return getJson('/api/songs');
 }
 
-export function addFromLink(url: string): Promise<Song> {
+export function addFromLink(url: string, setId: string): Promise<Song> {
   return getJson('/api/songs/link', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, setId }),
+  });
+}
+
+export interface SpotifyStatus {
+  configured: boolean;
+  connected: boolean;
+  redirectUri: string;
+}
+
+export interface SpotifyImportResult {
+  setId: string;
+  name: string;
+  added: number;
+  songs: Song[];
+}
+
+export function spotifyStatus(): Promise<SpotifyStatus> {
+  return getJson('/api/spotify/status');
+}
+
+export function importSpotifyPlaylist(url: string): Promise<SpotifyImportResult> {
+  return getJson('/api/songs/spotify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url }),
   });
 }
 
-export function addFromFile(file: File): Promise<Song> {
+export function isSpotifyPlaylist(url: string): boolean {
+  return /open\.spotify\.com\/(?:intl-[a-z]{2}\/)?playlist\/|spotify:playlist:/i.test(url.trim());
+}
+
+export function addFromFile(file: File, setId: string): Promise<Song> {
   const body = new FormData();
   body.append('file', file);
+  body.append('setId', setId);
   return getJson('/api/songs/upload', { method: 'POST', body });
 }
 
@@ -62,6 +111,69 @@ export async function deleteSong(id: string): Promise<void> {
 
 export async function fetchStem(id: string, stem: Stem): Promise<ArrayBuffer> {
   return (await check(await fetch(`/api/songs/${id}/stems/${stem}`))).arrayBuffer();
+}
+
+export function listSets(): Promise<QuizSet[]> {
+  return getJson('/api/sets');
+}
+
+export function createSet(name: string): Promise<QuizSet> {
+  return getJson('/api/sets', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function renameSet(id: string, name: string): Promise<QuizSet> {
+  return getJson(`/api/sets/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteSet(id: string): Promise<void> {
+  await check(await fetch(`/api/sets/${id}`, { method: 'DELETE' }));
+}
+
+export function addSongToSet(setId: string, songId: string): Promise<QuizSet> {
+  return getJson(`/api/sets/${setId}/songs`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ songId }),
+  });
+}
+
+export async function removeSongFromSet(setId: string, songId: string): Promise<void> {
+  await check(await fetch(`/api/sets/${setId}/songs/${songId}`, { method: 'DELETE' }));
+}
+
+export function reorderSet(setId: string, songIds: string[]): Promise<QuizSet> {
+  return getJson(`/api/sets/${setId}/order`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ songIds }),
+  });
+}
+
+export function saveSetSound(
+  setId: string,
+  sound: { settings: Partial<MixSettings> | null; ambience: string | null },
+): Promise<QuizSet> {
+  return getJson(`/api/sets/${setId}/sound`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(sound),
+  });
+}
+
+export function saveSongSetup(setId: string, songId: string, setup: SongSetup): Promise<SongSetup> {
+  return getJson(`/api/sets/${setId}/songs/${songId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(setup),
+  });
 }
 
 export function listAmbience(): Promise<Ambience[]> {

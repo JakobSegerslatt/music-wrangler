@@ -8,14 +8,15 @@ export default defineConfig(() => ({
   cacheDir: '../../node_modules/.vite/apps/web',
   server: {
     port: 4200,
-    host: 'localhost',
+    // Lyssna på alla nätverkskort, så att mobilen och andra datorer på samma wifi kommer åt appen.
+    host: true,
     proxy: {
       '/api': 'http://127.0.0.1:8000',
     },
   },
   preview: {
     port: 4300,
-    host: 'localhost',
+    host: true,
   },
   plugins: [react(), nxReadySignal()],
   // Uncomment this if you are using workers.

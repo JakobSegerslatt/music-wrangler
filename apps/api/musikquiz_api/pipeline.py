@@ -20,23 +20,54 @@ class DownloadError(Exception):
     """Länken gick inte att hämta. Meddelandet visas för användaren."""
 
 
-def download(url: str, directory: Path) -> str:
-    """Laddar ner ljudet till directory/source.* och returnerar titeln."""
-    import yt_dlp
-
+def _ydl_options(directory: Path | None = None) -> dict:
     options = {
-        "format": "bestaudio/best",
-        "outtmpl": str(directory / "source.%(ext)s"),
-        "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
         "noprogress": True,
+        "noplaylist": True,
         "ffmpeg_location": FFMPEG,
         # YouTube kräver en JavaScript-motor. Node finns, deno är yt-dlp:s förval.
         "js_runtimes": {"node": {}, "deno": {}},
     }
+    if directory is not None:
+        options["format"] = "bestaudio/best"
+        options["outtmpl"] = str(directory / "source.%(ext)s")
+    return options
+
+
+def resolve_youtube(query: str, target_duration: float | None = None) -> str:
+    """Väljer en YouTube-url för sökfrågan. Längden används för att undvika fel version."""
+    import yt_dlp
+
     try:
-        with yt_dlp.YoutubeDL(options) as ydl:
+        with yt_dlp.YoutubeDL(_ydl_options()) as ydl:
+            info = ydl.extract_info(f"ytsearch5:{query}", download=False)
+    except yt_dlp.utils.DownloadError as error:
+        raise DownloadError(f"YouTube-sökningen misslyckades för \"{query}\". ({error})") from error
+
+    entries = [entry for entry in (info.get("entries") or []) if entry and entry.get("id")]
+    if not entries:
+        raise DownloadError(f"Hittade ingen YouTube-video för \"{query}\".")
+
+    def score(entry: dict) -> tuple[int, float]:
+        duration = float(entry.get("duration") or 0)
+        if target_duration and duration:
+            delta = abs(duration - target_duration)
+            return (0 if delta <= 15 else 1, delta)
+        return (0, 0.0)
+
+    entries.sort(key=score)
+    pick = entries[0]
+    return pick.get("webpage_url") or f"https://www.youtube.com/watch?v={pick['id']}"
+
+
+def download(url: str, directory: Path) -> str:
+    """Laddar ner ljudet till directory/source.* och returnerar titeln."""
+    import yt_dlp
+
+    try:
+        with yt_dlp.YoutubeDL(_ydl_options(directory)) as ydl:
             info = ydl.extract_info(url, download=False)
             if info.get("_type") == "playlist":
                 raise DownloadError("Länken går till en spellista. Länka till en enskild låt.")
@@ -81,11 +112,16 @@ class Worker(threading.Thread):
 
         source = self.library.source(song_id)
         if source is None:
-            if song.url is None:
+            url = song.url
+            if url is None and song.searchQuery:
+                self.library.update(song_id, status="downloading")
+                url = resolve_youtube(song.searchQuery, song.targetDuration)
+                self.library.update(song_id, url=url)
+            if url is None:
                 raise AudioError("Den uppladdade filen finns inte kvar.")
             self.library.update(song_id, status="downloading")
-            title = download(song.url, directory)
-            self.library.update(song_id, title=title)
+            download(url, directory)
+            # Behåll Spotify-/användartiteln. YouTube-titeln är ofta rörig.
             source = self.library.source(song_id)
             if source is None:
                 raise DownloadError("Nedladdningen gav ingen fil.")
