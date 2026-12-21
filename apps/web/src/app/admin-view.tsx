@@ -77,6 +77,7 @@ export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) 
             ▶ Starta quiz
           </button>
         </header>
+        {quiz.serverError && <p className="error">{quiz.serverError}</p>}
         {songsInSet && songsInSet.length > 0 && (
           <SetTools quiz={quiz}>
             {mashupBusy && !mashupSongId && <p className="hint">Förbereder mashupen.</p>}
@@ -541,11 +542,10 @@ function Inspector({
   onTab: (tab: 'set' | 'song') => void;
   ref: Ref<HTMLElement>;
 }) {
-  const { activeSet, selected, load, session, serverError, saveError } = quiz;
+  const { activeSet, selected, load, session, saveError } = quiz;
   const songOpen = activeSet !== null && selected !== null && tab === 'song';
   return (
     <aside className="pane inspector" ref={ref}>
-      {serverError && <p className="error">{serverError}</p>}
       {!activeSet && <p className="hint">Skapa ett set för att komma igång.</p>}
       {activeSet && !songOpen && (
         <>
