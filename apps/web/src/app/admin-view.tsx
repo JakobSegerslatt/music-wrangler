@@ -1,4 +1,4 @@
-import { FormEvent, PointerEvent, useEffect, useRef, useState } from 'react';
+import { FormEvent, PointerEvent, Ref, useEffect, useRef, useState } from 'react';
 import {
   QuizSet,
   Song,
@@ -53,7 +53,29 @@ function statusText(song: Song): string {
 }
 
 export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) {
-  const { activeSet, songsInSet, mashupSongId, mashupBusy } = quiz;
+  const { activeSet, songsInSet, selected, mashupSongId, mashupBusy } = quiz;
+  /** Högerkolumnen visar antingen setets ljud eller den valda låten. */
+  const [editorTab, setEditorTab] = useState<'set' | 'song'>('set');
+  const inspectorRef = useRef<HTMLElement>(null);
+  // Första låten som öppnas visas på Låten. Byte mellan låtar lämnar fliken ifred.
+  const openSongId = selected?.id ?? null;
+  const previousSongId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!previousSongId.current && openSongId) setEditorTab('song');
+    previousSongId.current = openSongId;
+  }, [openSongId]);
+  useEffect(() => {
+    if (!mashupSongId) return;
+    setEditorTab('song');
+    inspectorRef.current?.scrollTo({ top: 0 });
+  }, [mashupSongId]);
+
+  const openSong = (id: string) => {
+    quiz.setSelectedId(id);
+    setEditorTab('song');
+    // På smal skärm ligger inspektören under listan.
+    inspectorRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
   const readyCount = songsInSet?.filter((song) => song.status === 'ready').length ?? 0;
   const mashupIndex = songsInSet?.findIndex((song) => song.id === mashupSongId) ?? -1;
 
@@ -103,9 +125,9 @@ export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) 
           </div>
         )}
         <AddSong quiz={quiz} />
-        <Setlist quiz={quiz} />
+        <Setlist quiz={quiz} onOpen={openSong} />
       </main>
-      <Inspector quiz={quiz} />
+      <Inspector quiz={quiz} tab={editorTab} onTab={setEditorTab} ref={inspectorRef} />
     </div>
   );
 }
@@ -382,7 +404,7 @@ function AddSong({ quiz }: { quiz: Quiz }) {
   );
 }
 
-function Setlist({ quiz }: { quiz: Quiz }) {
+function Setlist({ quiz, onOpen }: { quiz: Quiz; onOpen: (id: string) => void }) {
   const { songsInSet: songs, activeSet, selectedId, mashupSongId } = quiz;
   const listRef = useRef<HTMLOListElement>(null);
   const draggingId = useRef<string | null>(null);
@@ -396,14 +418,6 @@ function Setlist({ quiz }: { quiz: Quiz }) {
 
   if (songs === null) return null;
   if (songs.length === 0) return <p className="hint">Inga låtar i setet.</p>;
-
-  const open = (id: string) => {
-    quiz.setSelectedId(id);
-    quiz.setEditorTab('song');
-    if (window.matchMedia('(max-width: 800px)').matches) {
-      document.querySelector('.inspector')?.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
 
   const beginDrag = (event: PointerEvent<HTMLButtonElement>, id: string) => {
     if (event.button !== 0 || !listRef.current || songs.length < 2) return;
@@ -521,7 +535,7 @@ function Setlist({ quiz }: { quiz: Quiz }) {
               >
                 {playingThis ? '❚❚' : '▶'}
               </button>
-              <button type="button" className="song-main" onClick={() => open(song.id)}>
+              <button type="button" className="song-main" onClick={() => onOpen(song.id)}>
                 <span className="song-name">{song.title}</span>
                 {song.status !== 'ready' && (
                   <span className={song.status === 'error' ? 'song-status error' : 'song-status'}>
@@ -553,11 +567,21 @@ function Setlist({ quiz }: { quiz: Quiz }) {
   );
 }
 
-function Inspector({ quiz }: { quiz: Quiz }) {
+function Inspector({
+  quiz,
+  tab,
+  onTab,
+  ref,
+}: {
+  quiz: Quiz;
+  tab: 'set' | 'song';
+  onTab: (tab: 'set' | 'song') => void;
+  ref: Ref<HTMLElement>;
+}) {
   const { activeSet, selected, load, session, serverError, saveError } = quiz;
-  const songOpen = activeSet !== null && selected !== null && quiz.editorTab === 'song';
+  const songOpen = activeSet !== null && selected !== null && tab === 'song';
   return (
-    <aside className="pane inspector">
+    <aside className="pane inspector" ref={ref}>
       {serverError && <p className="error">{serverError}</p>}
       {!activeSet && <p className="hint">Skapa ett set för att komma igång.</p>}
       {activeSet && !songOpen && (
@@ -570,7 +594,7 @@ function Inspector({ quiz }: { quiz: Quiz }) {
       )}
       {songOpen && (
         <>
-          <button type="button" className="link back" onClick={() => quiz.setEditorTab('set')}>
+          <button type="button" className="link back" onClick={() => onTab('set')}>
             ← Setets ljud
           </button>
           <h2>

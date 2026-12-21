@@ -158,8 +158,6 @@ export function useQuiz() {
   const [setId, setSetId] = useState<string | null>(() => localStorage.getItem(SET_KEY));
   const [serverError, setServerError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  /** Högerkolumnen visar antingen setets ljud eller den valda låten. */
-  const [editorTab, setEditorTab] = useState<'set' | 'song'>('set');
   const [load, setLoad] = useState<LoadState>({ status: 'idle' });
   const [session, setSession] = useState<Session | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -275,19 +273,9 @@ export function useQuiz() {
   const preloadProgress = preloading ? { done: cachedCount, total: readyTotal } : null;
   const selected = songsInSet?.find((song) => song.id === selectedId) ?? null;
   const selectedReady = selected?.status === 'ready';
-  // Första låten som öppnas visas på Låten. Byte mellan låtar lämnar fliken ifred.
-  const openSongId = selected?.id ?? null;
-  const previousSongId = useRef<string | null>(null);
+  // Mashupen byter låt själv. Valet följer med så man ser den som spelas.
   useEffect(() => {
-    if (!previousSongId.current && openSongId) setEditorTab('song');
-    previousSongId.current = openSongId;
-  }, [openSongId]);
-  // Mashupen byter låt själv. Högerpanelen följer med så man ser den som spelas.
-  useEffect(() => {
-    if (!mashupSongId) return;
-    setSelectedId(mashupSongId);
-    setEditorTab('song');
-    document.querySelector('.inspector')?.scrollTo({ top: 0 });
+    if (mashupSongId) setSelectedId(mashupSongId);
   }, [mashupSongId]);
   const setsRef = useRef(sets);
   setsRef.current = sets;
@@ -702,8 +690,6 @@ export function useQuiz() {
     setSelectedId,
     selected,
     selectedReady,
-    editorTab,
-    setEditorTab,
     load,
     session,
     update,
