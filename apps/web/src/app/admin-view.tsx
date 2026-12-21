@@ -204,7 +204,7 @@ function SetName({ quizSet, quiz }: { quizSet: QuizSet; quiz: Quiz }) {
     }
     setError(null);
     renameSet(quizSet.id, name)
-      .then(() => quiz.reloadSets(quizSet.id))
+      .then(() => quiz.reloadSets())
       .catch((cause) => {
         input.value = quizSet.name;
         setError(errorMessage(cause));
