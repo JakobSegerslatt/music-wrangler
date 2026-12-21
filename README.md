@@ -73,7 +73,7 @@ railway config plan   # preview
 railway config apply
 ```
 
-It generates `MUSIKQUIZ_PASSWORD` and keeps the Spotify keys you set in Railway. A generated `*.up.railway.app` domain can't be declared there, so generate one under Settings, Networking.
+It keeps the values you set under Variables in Railway for `MUSIKQUIZ_PASSWORD` and the Spotify keys, so set them there. A generated `*.up.railway.app` domain can't be declared there, so generate one under Settings, Networking.
 
 To set it up by hand instead:
 

@@ -12,8 +12,8 @@ export default defineRailway(() => {
     deploy: { restartPolicyType: 'ON_FAILURE', restartPolicyMaxRetries: 3 },
     volumeMounts: { '/data': data },
     env: {
-      // Generated on the first apply and kept after that. Read it under Variables.
-      MUSIKQUIZ_PASSWORD: { generator: '${{secret(16)}}' },
+      // Set these under Variables in Railway. Without MUSIKQUIZ_PASSWORD the app is open to anyone.
+      MUSIKQUIZ_PASSWORD: preserve(),
       SPOTIFY_CLIENT_ID: preserve(),
       SPOTIFY_CLIENT_SECRET: preserve(),
       SPOTIFY_REDIRECT_URI: 'https://${{RAILWAY_PUBLIC_DOMAIN}}/api/spotify/callback',
