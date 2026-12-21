@@ -32,7 +32,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
     setRevealed(false);
   }
 
-  // Ringen och klockan följer uppspelningen varje bildruta utan att rendera om vyn.
+  // Under uppspelning följer ringen och klockan varje bildruta utan att rendera om vyn.
   useEffect(() => {
     let frame = 0;
     const draw = () => {
@@ -40,8 +40,8 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
       const progress =
         position !== null && region ? (position - region.start) / (region.end - region.start) : 0;
       ringRef.current?.style.setProperty('--progress', String(progress));
-      if (clockRef.current) {
-        clockRef.current.textContent = formatTime(position ?? region?.start ?? 0);
+      if (position !== null && clockRef.current) {
+        clockRef.current.textContent = formatTime(position);
       }
       if (position !== null) frame = requestAnimationFrame(draw);
     };
@@ -148,7 +148,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
                     )
                   ) : (
                     <>
-                      <span ref={clockRef} />
+                      <span ref={clockRef}>{playing ? '' : formatTime(region?.start ?? 0)}</span>
                       {region && ` · klipp ${formatTime(region.start)}–${formatTime(region.end)}`}
                     </>
                   )}
