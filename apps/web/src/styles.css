@@ -160,16 +160,16 @@ progress {
   color: var(--danger);
 }
 
-.link.back {
-  color: var(--accent);
-  font-size: 1rem;
-  text-decoration: none;
+.divider {
+  width: 100%;
+  margin: 1rem 0 0.5rem;
+  border: 0;
+  border-top: 1px solid #ffffff15;
 }
 
-.inspector h2.divided {
-  margin-top: 1rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid #ffffff15;
+.empty-inspector {
+  margin: auto;
+  text-align: center;
 }
 
 .empty-set {
@@ -760,7 +760,7 @@ h2 .chip-tag {
   }
 
   /* En öppnad låt rullas upp överst, även medan spåren laddas och inspektören är kort. */
-  .inspector:has(.back) {
+  .inspector:has(.divider) {
     min-height: 100dvh;
   }
 }

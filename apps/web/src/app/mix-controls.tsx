@@ -190,11 +190,9 @@ export function SoundControls({
   const dim = original ? 'dimmed' : undefined;
   return (
     <div className="sound">
-      <p className="hint">
-        {ownMix
-          ? 'Bara den här låten. De andra låtarna behåller spellistans ljud.'
-          : 'Gäller alla låtar som inte har en egen mix.'}
-      </p>
+      {ownMix && (
+        <p className="hint">Bara den här låten. De andra låtarna behåller spellistans ljud.</p>
+      )}
       {!fineOnly && (
         <div className={dim} inert={original}>
           <Presets settings={settings} onChange={onChange} />

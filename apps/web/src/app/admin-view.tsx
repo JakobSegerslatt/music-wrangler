@@ -715,13 +715,6 @@ function Inspector({
       {!activeSet && <p className="hint">Skapa en spellista för att komma igång.</p>}
       {songOpen && (
         <>
-          <button
-            type="button"
-            className="link back"
-            onClick={() => goBack({ song: null }, 'push')}
-          >
-            ← Stäng låten
-          </button>
           <h2>
             {selected.title}
             {quiz.mashupSongId === selected.id && (
@@ -753,9 +746,12 @@ function Inspector({
           )}
         </>
       )}
-      {activeSet && (
+      {activeSet && !songOpen && (
+        <p className="hint empty-inspector">Välj en låt för att ställa in klipp och ljud.</p>
+      )}
+      {songOpen && (
         <>
-          <h2 className={songOpen ? 'divided' : undefined}>Ljud för hela spellistan</h2>
+          <hr className="divider" />
           <SoundControls quiz={quiz} own={false}>
             {!editing && <Listen quiz={quiz} />}
           </SoundControls>
