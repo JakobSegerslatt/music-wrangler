@@ -354,7 +354,11 @@ function AddSong({ quiz }: { quiz: Quiz }) {
         </select>
       )}
       {spotify?.configured && !spotify.connected && (
-        <a className="link" href="/api/spotify/login">
+        <a className="spotify-connect" href="/api/spotify/login">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="12" />
+            <path d="M6 9.2c4-1.2 8.6-.8 12 1.2M6.7 12.6c3.3-.9 7-.6 9.9 1.1M7.4 15.8c2.6-.7 5.4-.4 7.7.9" />
+          </svg>
           Koppla Spotify
         </a>
       )}

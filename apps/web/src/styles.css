@@ -13,6 +13,7 @@
   --accent-soft: #ffd23f22;
   --accent-line: #ffd23f66;
   --info: #9fd0ff;
+  --spotify: #1ed760;
   --danger: #ff8a7a;
   --wave-dim: #ffffff38;
   --wave-bright: #ffd23f;
@@ -163,6 +164,42 @@ progress {
   color: var(--accent);
   font-size: 1rem;
   text-decoration: none;
+}
+
+.spotify-connect {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  padding: 10px 20px 10px 12px;
+  border-radius: 999px;
+  background: var(--spotify);
+  color: #000;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 0 24px #1ed76044;
+  transition: transform 0.15s, filter 0.15s;
+}
+
+.spotify-connect:hover {
+  filter: brightness(1.08);
+  transform: scale(1.03);
+}
+
+.spotify-connect svg {
+  width: 24px;
+  height: 24px;
+}
+
+.spotify-connect circle {
+  fill: #000;
+}
+
+.spotify-connect path {
+  fill: none;
+  stroke: var(--spotify);
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
 .play {
