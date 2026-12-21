@@ -11,6 +11,7 @@ export interface Route {
 
 export const NARROW = '(max-width: 800px)';
 const defaultView = window.matchMedia(NARROW).matches ? 'show' : 'admin';
+const SPOTIFY_RETURN_KEY = 'musikquiz:spotify-return';
 const CHANGE = 'routechange';
 // Vyerna byts ut i stället för att laddas, så webbläsaren vet inte var man var. Admin sköter det själv.
 history.scrollRestoration = 'manual';
@@ -72,4 +73,22 @@ function subscribe(onChange: () => void) {
 export function useRoute(): Route {
   const search = useSyncExternalStore(subscribe, () => location.search);
   return useMemo(() => parseRoute(search), [search]);
+}
+
+/** Spotify skickar alltid tillbaka till startsidan. Kom ihåg var man klickade. */
+export function rememberSpotifyReturn() {
+  sessionStorage.setItem(SPOTIFY_RETURN_KEY, location.search);
+}
+
+// Körs innan appen läser adressen. Svaret från Spotify följer med så att Admin kan visa det.
+const returned = new URLSearchParams(location.search);
+if (returned.has('spotify')) {
+  const saved = sessionStorage.getItem(SPOTIFY_RETURN_KEY);
+  sessionStorage.removeItem(SPOTIFY_RETURN_KEY);
+  const params = new URLSearchParams(routeSearch({ ...parseRoute(saved ?? ''), view: 'admin' }));
+  for (const key of ['spotify', 'message']) {
+    const value = returned.get(key);
+    if (value !== null) params.set(key, value);
+  }
+  history.replaceState(history.state, '', `?${params}`);
 }
