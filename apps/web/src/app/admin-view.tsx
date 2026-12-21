@@ -3,6 +3,7 @@ import {
   PointerEvent,
   Ref,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -21,6 +22,7 @@ import {
   spotifyStatus,
 } from './api';
 import { Listen, SetTools, SoundControls } from './mix-controls';
+import { NARROW, goBack, navigate, useRoute } from './route';
 import {
   MIN_CLIP_SECONDS,
   Quiz,
@@ -57,27 +59,55 @@ export function AdminView({
   quiz: Quiz;
   onShow: () => void;
 }) {
-  const { activeSet, songsInSet, selected, mashupSongId, mashupBusy } = quiz;
-  /** Högerkolumnen visar antingen spellistans ljud eller den valda låten. */
-  const [editorTab, setEditorTab] = useState<'set' | 'song'>('set');
+  const { activeSet, songsInSet, selectedId, mashupSongId, mashupBusy } = quiz;
+  const { song: openSongId } = useRoute();
   const inspectorRef = useRef<HTMLElement>(null);
-  // Första låten som öppnas visas på Låten. Byte mellan låtar lämnar fliken ifred.
-  const openSongId = selected?.id ?? null;
-  const previousSongId = useRef<string | null>(null);
-  useEffect(() => {
-    if (!previousSongId.current && openSongId) setEditorTab('song');
-    previousSongId.current = openSongId;
-  }, [openSongId]);
   useEffect(() => {
     if (!mashupSongId) return;
-    setEditorTab('song');
+    navigate({ song: mashupSongId }, 'replace');
     inspectorRef.current?.scrollTo({ top: 0 });
   }, [mashupSongId]);
+  // Spelar man en annan låt medan en är öppen visar inspektören den. Adressen följer med.
+  useEffect(() => {
+    if (openSongId && selectedId && selectedId !== openSongId) {
+      navigate({ song: selectedId }, 'replace');
+    }
+  }, [openSongId, selectedId]);
+
+  // Tillbaka från Show står allt där det stod.
+  useLayoutEffect(() => {
+    if (savedScroll) {
+      window.scrollTo(0, savedScroll.window);
+      document.querySelectorAll<HTMLElement>('.admin > *').forEach((pane, index) => {
+        pane.scrollTop = savedScroll?.panes[index] ?? 0;
+      });
+    }
+    return () => {
+      savedScroll = {
+        window: window.scrollY,
+        panes: [...document.querySelectorAll<HTMLElement>('.admin > *')].map((pane) => pane.scrollTop),
+      };
+    };
+  }, []);
+
+  // På smal skärm ligger inspektören under listan. Stängs låten kommer man tillbaka till dess rad,
+  // också med bakåt. Mashupen öppnar låtar själv och ska inte flytta sidan.
+  const previousOpen = useRef(openSongId);
+  useEffect(() => {
+    const previous = previousOpen.current;
+    previousOpen.current = openSongId;
+    if (previous && !openSongId) {
+      const narrow = window.matchMedia(NARROW).matches;
+      document
+        .getElementById(`song-${previous}`)
+        ?.scrollIntoView({ block: narrow ? 'center' : 'nearest' });
+    } else if (!previous && openSongId && openSongId !== mashupSongId) {
+      inspectorRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [openSongId, mashupSongId]);
 
   const openSong = (id: string) => {
-    quiz.setSelectedId(id);
-    setEditorTab('song');
-    // På smal skärm ligger inspektören under listan.
+    navigate({ song: id }, openSongId ? 'replace' : 'push');
     inspectorRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
   const mashupIndex =
@@ -119,13 +149,14 @@ export function AdminView({
       </main>
       <Inspector
         quiz={quiz}
-        tab={editorTab}
-        onTab={setEditorTab}
+        open={openSongId !== null}
         ref={inspectorRef}
       />
     </div>
   );
 }
+
+let savedScroll: { window: number; panes: number[] } | null = null;
 
 function SetRail({ quiz }: { quiz: Quiz }) {
   const { sets, setId, activeSet } = quiz;
@@ -260,16 +291,19 @@ function SetName({ quizSet, quiz }: { quizSet: QuizSet; quiz: Quiz }) {
   );
 }
 
+let knownSpotify: { configured: boolean; connected: boolean } | null = null;
+
 function AddSong({ quiz }: { quiz: Quiz }) {
   const { sets, setId, activeSet } = quiz;
   const [link, setLink] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [spotify, setSpotify] = useState<{
-    configured: boolean;
-    connected: boolean;
-  } | null>(null);
+  const [spotify, setSpotify] = useState(knownSpotify);
+  // Utan svaret från förra gången hoppar listan ner när det kommer, och Admin hamnar inte där man var.
+  useEffect(() => {
+    knownSpotify = spotify;
+  }, [spotify]);
   const fileInput = useRef<HTMLInputElement>(null);
   const empty = quiz.songsInSet?.length === 0;
   const elsewhere = (quiz.songs ?? []).filter(
@@ -655,17 +689,15 @@ function Setlist({
 
 function Inspector({
   quiz,
-  tab,
-  onTab,
+  open,
   ref,
 }: {
   quiz: Quiz;
-  tab: 'set' | 'song';
-  onTab: (tab: 'set' | 'song') => void;
+  open: boolean;
   ref: Ref<HTMLElement>;
 }) {
   const { activeSet, selected, load, session, saveError } = quiz;
-  const songOpen = activeSet !== null && selected !== null && tab === 'song';
+  const songOpen = activeSet !== null && selected !== null && open;
   return (
     <aside className="pane inspector" ref={ref}>
       {!activeSet && <p className="hint">Skapa en spellista för att komma igång.</p>}
@@ -682,7 +714,7 @@ function Inspector({
           <button
             type="button"
             className="link back"
-            onClick={() => onTab('set')}
+            onClick={() => goBack({ song: null }, 'push')}
           >
             ← Spellistans ljud
           </button>

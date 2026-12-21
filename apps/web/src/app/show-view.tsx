@@ -1,12 +1,14 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { MasterSlider, OriginalCheck, Presets, SetTools, SoundControls } from './mix-controls';
+import { goBack, navigate, useRoute } from './route';
 import { Quiz, formatTime, statusText } from './use-quiz';
 
 /** Quizet på scen, en låt i taget. Titeln är dold tills den visas. */
 export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void }) {
   const { sets, setId, activeSet, songsInSet, selectedId, session, playing, getPosition } = quiz;
   const { mashupSongId, mashupBusy, mashing } = quiz;
-  const [drawer, setDrawer] = useState(false);
+  const { song: routeSong, drawer } = useRoute();
+  const closeDrawer = () => goBack({ drawer: false }, 'replace');
   const [revealed, setRevealed] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
   const ringRef = useRef<HTMLButtonElement>(null);
@@ -49,18 +51,17 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
     return () => cancelAnimationFrame(frame);
   }, [getPosition, region]);
 
-  // Scenen visar en färdig låt. Valet följer med så att den laddas och kan spelas direkt.
+  // Scenen visar en färdig låt. Adressen följer med, och därmed valet, så att den laddas och kan spelas direkt.
   const currentId = current?.id;
-  const { setSelectedId } = quiz;
   useEffect(() => {
-    if (currentId && currentId !== selectedId) setSelectedId(currentId);
-  }, [currentId, selectedId, setSelectedId]);
+    if (currentId && currentId !== routeSong) navigate({ song: currentId }, 'replace');
+  }, [currentId, routeSong]);
 
   useEffect(() => {
     if (!drawer) return;
     drawerRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDrawer(false);
+      if (event.key === 'Escape') goBack({ drawer: false }, 'replace');
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -101,7 +102,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
           aria-expanded={drawer}
           aria-controls="show-drawer"
           disabled={!activeSet}
-          onClick={() => setDrawer(!drawer)}
+          onClick={() => (drawer ? closeDrawer() : navigate({ drawer: true }, 'push'))}
         >
           ⚙ Finjustera
         </button>
@@ -222,7 +223,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
         >
           <div className="drawer-bar">
             <h2>{quiz.ownMix ? 'Låtens egen mix' : 'Ljud för hela spellistan'}</h2>
-            <button type="button" className="pill" onClick={() => setDrawer(false)}>
+            <button type="button" className="pill" onClick={closeDrawer}>
               Stäng
             </button>
           </div>

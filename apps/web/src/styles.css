@@ -752,6 +752,11 @@ h2 .chip-tag {
     border-top: 1px solid #ffffff15;
     border-left: none;
   }
+
+  /* En öppnad låt rullas upp överst, även medan spåren laddas och inspektören är kort. */
+  .inspector:has(.back) {
+    min-height: 100dvh;
+  }
 }
 
 /* Show: quizet på scen */

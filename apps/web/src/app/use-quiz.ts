@@ -24,6 +24,7 @@ import {
   saveSetSound,
   saveSongSetup,
 } from './api';
+import { navigate, useRoute } from './route';
 import { decodeStems, preloadSong, songStored } from './stem-cache';
 
 const player = new Player(ORIGINAL);
@@ -173,9 +174,18 @@ function download(blob: Blob, fileName: string): void {
 export function useQuiz() {
   const [songs, setSongs] = useState<Song[] | null>(null);
   const [sets, setSets] = useState<QuizSet[] | null>(null);
-  const [setId, setSetId] = useState<string | null>(() => localStorage.getItem(SET_KEY));
+  const route = useRoute();
+  const [storedSetId] = useState(() => localStorage.getItem(SET_KEY));
+  const setId = route.list ?? storedSetId;
+  const setSetId = useCallback((id: string | null) => navigate({ list: id, song: null }, 'replace'), []);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(route.song);
+  // Låten i adressen väljs, också efter bakåt och framåt. Stängs den behålls valet så att den kan spela vidare.
+  const [routeSong, setRouteSong] = useState(route.song);
+  if (routeSong !== route.song) {
+    setRouteSong(route.song);
+    if (route.song) setSelectedId(route.song);
+  }
   const [load, setLoad] = useState<LoadState>({ status: 'idle' });
   const [session, setSession] = useState<Session | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -300,11 +310,13 @@ export function useQuiz() {
   const setsRef = useRef(sets);
   setsRef.current = sets;
 
+  // Adressen får alltid en giltig spellista, så att varje steg i historiken minns sin.
   useEffect(() => {
     if (!sets) return;
-    if (setId && sets.some((quizSet) => quizSet.id === setId)) return;
-    setSetId(sets[0]?.id ?? null);
-  }, [sets, setId]);
+    const valid = setId && sets.some((quizSet) => quizSet.id === setId);
+    const id = valid ? setId : (sets[0]?.id ?? null);
+    if (id !== route.list) navigate({ list: id }, 'replace');
+  }, [sets, setId, route.list]);
 
   useEffect(() => {
     localStorage.setItem(MASTER_KEY, String(master));
