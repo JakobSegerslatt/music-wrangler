@@ -58,7 +58,11 @@ export function loadStem(songId: string, stem: Stem): Promise<ArrayBuffer> {
       try {
         const store = (await db()).transaction(STORE).objectStore(STORE);
         const cached = await requestResult(store.get(key));
-        if (cached instanceof Blob) return cached.arrayBuffer();
+        if (cached instanceof Blob) {
+          // Webbläsaren kan tappa filen bakom ett sparat spår (NotReadableError). Då hämtas det igen.
+          const data = await cached.arrayBuffer().catch(() => null);
+          if (data) return data;
+        }
         const data = await fetchStem(songId, stem);
         const write = (await db()).transaction(STORE, 'readwrite').objectStore(STORE);
         await requestResult(write.put(new Blob([data], { type: 'audio/wav' }), key));
