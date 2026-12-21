@@ -14,7 +14,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
 
   const list = songsInSet ?? [];
   const ready = list.filter((song) => song.status === 'ready');
-  const current = list.find((song) => song.id === (mashupSongId ?? selectedId)) ?? ready[0] ?? null;
+  const current = ready.find((song) => song.id === (mashupSongId ?? selectedId)) ?? ready[0] ?? null;
   const index = current ? list.indexOf(current) : -1;
   const readyIndex = current ? ready.indexOf(current) : -1;
   const previous = readyIndex > 0 ? ready[readyIndex - 1] : null;
@@ -24,6 +24,8 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
       ? session.region
       : (activeSet?.songs.find((entry) => entry.songId === current?.id)?.region ?? null);
   const loading = quiz.load.status === 'loading' && current?.id === selectedId;
+  const loadError =
+    quiz.load.status === 'error' && current?.id === selectedId ? quiz.load.message : null;
   const [shownId, setShownId] = useState(current?.id);
   if (shownId !== current?.id) {
     setShownId(current?.id);
@@ -46,6 +48,13 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
     draw();
     return () => cancelAnimationFrame(frame);
   }, [getPosition, region]);
+
+  // Scenen visar en färdig låt. Valet följer med så att den laddas och kan spelas direkt.
+  const currentId = current?.id;
+  const { setSelectedId } = quiz;
+  useEffect(() => {
+    if (currentId && currentId !== selectedId) setSelectedId(currentId);
+  }, [currentId, selectedId, setSelectedId]);
 
   useEffect(() => {
     if (!drawer) return;
@@ -83,7 +92,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
             </option>
           ))}
         </select>
-        {list.length > 0 && (
+        {current && (
           <span className="show-count">
             Låt {index + 1} / {list.length}
           </span>
@@ -134,8 +143,10 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
                   {mashing ? (
                     mashupBusy && !mashupSongId ? (
                       'Förbereder mashupen'
-                    ) : (
+                    ) : current ? (
                       `Mashup · låt ${index + 1}`
+                    ) : (
+                      'Mashup'
                     )
                   ) : (
                     <>
@@ -144,6 +155,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
                     </>
                   )}
                 </p>
+                {loadError && <p className="error">Spåren gick inte att ladda. {loadError}</p>}
                 {current && (
                   <button
                     type="button"
