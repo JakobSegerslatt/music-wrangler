@@ -1,13 +1,17 @@
 """HTTP-gränssnittet som webbappen pratar med."""
 
+import base64
+import os
+import secrets
 import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote
 
-from fastapi import FastAPI, Form, HTTPException, Response, UploadFile
+from fastapi import FastAPI, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .audio import AudioError, wav_to_mp3
@@ -29,6 +33,9 @@ AMBIENCE_DIRS = (API_ROOT / "assets" / "ambience", DATA_DIR / "ambience")
 AMBIENCE_SUFFIXES = {".mp3", ".ogg", ".wav", ".flac", ".m4a"}
 
 load_dotenv(REPO_ROOT / ".env")
+# Locally Vite serves the web app. The Docker image puts the built app here.
+WEB_DIST = REPO_ROOT / "apps" / "web" / "dist"
+PASSWORD = os.environ.get("MUSIKQUIZ_PASSWORD", "")
 library = Library(DATA_DIR / "songs")
 sets = Sets(DATA_DIR / "sets.json", [song.id for song in library.all()])
 worker = Worker(library)
@@ -47,6 +54,25 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Musikquiz", lifespan=lifespan)
+
+
+def _password_ok(header: str) -> bool:
+    scheme, _, encoded = header.partition(" ")
+    if scheme.lower() != "basic":
+        return False
+    try:
+        given = base64.b64decode(encoded).decode().partition(":")[2]
+    except ValueError:
+        return False
+    return secrets.compare_digest(given.encode(), PASSWORD.encode())
+
+
+@app.middleware("http")
+async def require_password(request: Request, call_next):
+    """With MUSIKQUIZ_PASSWORD set, the browser asks for it. The user name is ignored."""
+    if PASSWORD and not _password_ok(request.headers.get("authorization", "")):
+        return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Musikquiz", charset="UTF-8"'})
+    return await call_next(request)
 
 
 def _song(song_id: str) -> Song:
@@ -368,3 +394,7 @@ def convert_to_mp3(file: UploadFile) -> Response:
     except AudioError as error:
         raise HTTPException(400, f"Klippet gick inte att göra om till mp3. {error}") from error
     return Response(mp3, media_type="audio/mpeg")
+
+
+if WEB_DIST.is_dir():
+    app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
