@@ -372,6 +372,8 @@ h2 .chip-tag {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 380px;
   height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
 
 .pane {
@@ -706,7 +708,8 @@ h2 .chip-tag {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  padding-bottom: 1.5rem;
+  padding: 0 env(safe-area-inset-right) calc(1.5rem + env(safe-area-inset-bottom))
+    env(safe-area-inset-left);
   background: radial-gradient(ellipse at 50% 30%, var(--bg-glow), var(--bg) 70%);
 }
 
@@ -716,7 +719,7 @@ h2 .chip-tag {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  padding: 1rem 1.5rem;
+  padding: max(1rem, env(safe-area-inset-top)) 1.5rem 1rem;
 }
 
 .show-top select {
@@ -871,7 +874,8 @@ h2 .chip-tag {
   gap: 1rem;
   width: 360px;
   max-width: 100vw;
-  padding: 1.25rem;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom)) 1.25rem;
   overflow: auto;
   border-left: 1px solid var(--line);
   background: #140a28f2;
@@ -889,7 +893,7 @@ h2 .chip-tag {
   .show-top {
     flex-wrap: nowrap;
     gap: 0.4rem;
-    padding: 0.75rem;
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem 0.75rem;
   }
 
   .show-top .pill {
