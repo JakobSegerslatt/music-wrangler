@@ -51,6 +51,8 @@ function applySongOrder(quizSet: QuizSet, songIds: string[]): QuizSet {
 
 /** Klipp och eventuell egen mix för en låt. Null-ljud betyder setets ljud. */
 interface Session {
+  /** Setet låten öppnades i. Sparningen går dit även om man hunnit byta set. */
+  setId: string;
   songId: string;
   settings: MixSettings | null;
   region: Region;
@@ -101,7 +103,7 @@ function asSettings(value: Partial<MixSettings> | null | undefined): MixSettings
   return found ? settings : null;
 }
 
-function restoreSession(songId: string, duration: number, setup?: SongSetup): Session {
+function restoreSession(setId: string, songId: string, duration: number, setup?: SongSetup): Session {
   // Äldre klipplängd kan ligga kvar i webbläsaren om servern inte har någon.
   const stored = setup?.region ? null : readStored<Session>(songKey(songId));
   const region = setup?.region ?? stored?.region ?? {
@@ -109,6 +111,7 @@ function restoreSession(songId: string, duration: number, setup?: SongSetup): Se
     end: Math.min(DEFAULT_CLIP_SECONDS, duration),
   };
   return {
+    setId,
     songId,
     settings: asSettings(setup?.settings),
     region: {
@@ -197,6 +200,7 @@ export function useQuiz() {
   const mashupRef = useRef<Mashup | null>(null);
   const mashupSetRef = useRef(setId);
   const sessionRef = useRef(session);
+  const restoredSession = useRef<Session | null>(null);
   const setIdRef = useRef(setId);
   const saveChain = useRef(Promise.resolve());
   const pendingOrder = useRef<{ setId: string; songIds: string[]; token: number } | null>(null);
@@ -386,7 +390,9 @@ export function useQuiz() {
       if (cancelled) return;
       const duration = buffers.vocals.duration;
       player.setBuffers(buffers);
-      setSession(restoreSession(selectedId, duration, setup));
+      const restored = restoreSession(setId, selectedId, duration, setup);
+      restoredSession.current = restored;
+      setSession(restored);
       setLoad({
         status: 'ready',
         peaks: computePeaks(buffers, WAVEFORM_BINS),
@@ -424,9 +430,10 @@ export function useQuiz() {
     mashupRef.current?.setMaster(heardAmount);
   }, [heardAmount]);
   useEffect(() => {
-    if (!session || !setId) return;
+    // Att bara öppna en låt ska inte skriva något till servern.
+    if (!session || session === restoredSession.current) return;
     const snapshot = session;
-    const id = setId;
+    const id = session.setId;
     setSets((current) =>
       current?.map((quizSet) =>
         quizSet.id === id
@@ -457,7 +464,7 @@ export function useQuiz() {
       window.clearTimeout(handle);
       void persist();
     };
-  }, [session, setId]);
+  }, [session]);
 
   const queueSetSound = (
     id: string,
