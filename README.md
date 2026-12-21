@@ -64,6 +64,19 @@ Put audio files in `data/ambience`. They show up in the Publikljud list when the
 
 The `Dockerfile` at the repo root builds one image in which the API also serves the built web app. Railway has no GPU, so Demucs runs on the CPU, which is much slower.
 
+`.railway/railway.ts` describes the service, the volume and the variables as code. It needs Railway CLI 5.42.1 or newer:
+
+```sh
+railway login
+railway link
+railway config plan   # preview
+railway config apply
+```
+
+It generates `MUSIKQUIZ_PASSWORD` and keeps the Spotify keys you set in Railway. A generated `*.up.railway.app` domain can't be declared there, so generate one under Settings, Networking.
+
+To set it up by hand instead:
+
 1. Create a project from the GitHub repo. Railway finds the `Dockerfile`.
 2. Add a volume mounted at `/data`. Without it, songs and playlists are lost on every deploy.
 3. Generate a domain under Settings, Networking.

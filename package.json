@@ -36,6 +36,7 @@
     "jiti": "2.4.2",
     "nx": "24.0.6",
     "prettier": "~3.6.2",
+    "railway": "^3.26.0",
     "tslib": "^2.3.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.58.0",
