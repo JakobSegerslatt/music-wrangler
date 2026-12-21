@@ -549,7 +549,9 @@ export function useQuiz() {
   };
 
   useEffect(() => {
-    if (!ready || session?.songId !== selectedId || autoplayId.current !== selectedId) return;
+    // Byter man låt innan den hunnit laddas ska den inte börja spela när man kommer tillbaka.
+    if (autoplayId.current !== selectedId) autoplayId.current = null;
+    if (!ready || session?.songId !== selectedId || autoplayId.current === null) return;
     autoplayId.current = null;
     void player.play(PLAY_FADE_IN_SECONDS);
     setPlaying(true);
