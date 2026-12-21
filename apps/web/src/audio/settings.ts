@@ -88,24 +88,6 @@ export const PRESETS: Preset[] = [
     },
   },
   {
-    id: 'beer-tent-outside',
-    label: '⛺ Öltält utanför',
-    settings: {
-      vocals: 0.15,
-      drums: 1,
-      bass: 1,
-      other: 1,
-      bassDb: 4,
-      trebleDb: -12,
-      muffle: 0.5,
-      tinny: 0.35,
-      reverb: 0.4,
-      roomSeconds: 2.6,
-      crowd: 0.55,
-      speed: 1,
-    },
-  },
-  {
     id: 'club',
     label: '\u{1FAA9} Klubb',
     settings: {
