@@ -179,7 +179,7 @@ export function useQuiz() {
   const wantedSetId = route.list ?? storedSetId;
   const setId =
     sets && !sets.some((quizSet) => quizSet.id === wantedSetId) ? (sets[0]?.id ?? null) : wantedSetId;
-  const setSetId = useCallback((id: string | null) => navigate({ list: id, song: null }, 'replace'), []);
+  const setSetId = (id: string | null) => navigate({ list: id, song: null }, 'replace');
   const [serverError, setServerError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(route.song);
   // Låten i adressen väljs, också efter bakåt och framåt. Stängs den behålls valet så att den kan spela vidare.
