@@ -709,17 +709,10 @@ function Inspector({
 }) {
   const { activeSet, selected, load, session, saveError } = quiz;
   const songOpen = activeSet !== null && selected !== null && open;
+  const editing = songOpen && load.status === 'ready' && session !== null;
   return (
     <aside className="pane inspector" ref={ref}>
       {!activeSet && <p className="hint">Skapa en spellista för att komma igång.</p>}
-      {activeSet && !songOpen && (
-        <>
-          <h2>Ljud för hela spellistan</h2>
-          <SoundControls quiz={quiz} own={false}>
-            <Listen quiz={quiz} />
-          </SoundControls>
-        </>
-      )}
       {songOpen && (
         <>
           <button
@@ -727,7 +720,7 @@ function Inspector({
             className="link back"
             onClick={() => goBack({ song: null }, 'push')}
           >
-            ← Spellistans ljud
+            ← Stäng låten
           </button>
           <h2>
             {selected.title}
@@ -758,6 +751,14 @@ function Inspector({
               peaks={load.peaks}
             />
           )}
+        </>
+      )}
+      {activeSet && (
+        <>
+          <h2 className={songOpen ? 'divided' : undefined}>Ljud för hela spellistan</h2>
+          <SoundControls quiz={quiz} own={false}>
+            {!editing && <Listen quiz={quiz} />}
+          </SoundControls>
         </>
       )}
       {saveError && <p className="error">{saveError}</p>}

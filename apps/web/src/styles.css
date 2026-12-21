@@ -166,6 +166,12 @@ progress {
   text-decoration: none;
 }
 
+.inspector h2.divided {
+  margin-top: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #ffffff15;
+}
+
 .empty-set {
   display: flex;
   flex: 1;
