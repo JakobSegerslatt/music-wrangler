@@ -279,3 +279,33 @@ export function MixControls({ settings, onChange, crowdUnavailable }: MixControl
     </div>
   );
 }
+
+/** Mashup och förladdning för hela setet. children hamnar under knapparna. */
+export function SetTools({ quiz, children }: { quiz: Quiz; children?: ReactNode }) {
+  return (
+    <div className="tools">
+      <button
+        type="button"
+        className="pill"
+        onClick={quiz.toggleMashup}
+        disabled={quiz.readyTotal === 0 && !quiz.mashing}
+      >
+        {quiz.mashing ? 'Stoppa mashup' : 'Mashup'}
+      </button>
+      <button
+        type="button"
+        className="pill"
+        onClick={quiz.startPreload}
+        disabled={quiz.preloadDisabled}
+      >
+        {quiz.preloadLabel}
+      </button>
+      {quiz.preloadProgress && (
+        <progress value={quiz.preloadProgress.done} max={quiz.preloadProgress.total} />
+      )}
+      {children}
+      {quiz.mashupError && <p className="error">{quiz.mashupError}</p>}
+      {quiz.preloadError && <p className="error">{quiz.preloadError}</p>}
+    </div>
+  );
+}

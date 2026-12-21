@@ -1,27 +1,11 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react';
-import { Song } from './api';
-import { Listen, MasterSlider, Presets, SoundControls } from './mix-controls';
-import { Quiz, formatTime } from './use-quiz';
-
-function statusText(song: Song): string {
-  switch (song.status) {
-    case 'queued':
-      return 'Väntar';
-    case 'downloading':
-      return 'Hämtar';
-    case 'separating':
-      return `${Math.round(song.progress * 100)} %`;
-    case 'error':
-      return 'Fel';
-    case 'ready':
-      return 'Klar';
-  }
-}
+import { Listen, MasterSlider, Presets, SetTools, SoundControls } from './mix-controls';
+import { Quiz, formatTime, statusText } from './use-quiz';
 
 /** Quizet på scen, en låt i taget. Titeln är dold tills den visas. */
 export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void }) {
   const { sets, setId, activeSet, songsInSet, selectedId, session, playing, getPosition } = quiz;
-  const { mashupSongId, mashupBusy } = quiz;
+  const { mashupSongId, mashupBusy, mashing } = quiz;
   const [drawer, setDrawer] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
@@ -30,7 +14,6 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
 
   const list = songsInSet ?? [];
   const ready = list.filter((song) => song.status === 'ready');
-  const mashing = mashupSongId !== null || mashupBusy;
   const current = list.find((song) => song.id === (mashupSongId ?? selectedId)) ?? ready[0] ?? null;
   const index = current ? list.indexOf(current) : -1;
   const readyIndex = current ? ready.indexOf(current) : -1;
@@ -204,29 +187,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
               ))}
             </nav>
 
-            <div className="tools">
-              <button
-                type="button"
-                className="pill"
-                onClick={quiz.toggleMashup}
-                disabled={ready.length === 0 && !mashing}
-              >
-                {mashing ? 'Stoppa mashup' : 'Mashup'}
-              </button>
-              <button
-                type="button"
-                className="pill"
-                onClick={quiz.startPreload}
-                disabled={quiz.preloadDisabled}
-              >
-                {quiz.preloadLabel}
-              </button>
-              {quiz.preloadProgress && (
-                <progress value={quiz.preloadProgress.done} max={quiz.preloadProgress.total} />
-              )}
-              {quiz.preloadError && <p className="error">{quiz.preloadError}</p>}
-              {quiz.mashupError && <p className="error">{quiz.mashupError}</p>}
-            </div>
+            <SetTools quiz={quiz} />
           </>
         )}
       </div>

@@ -135,6 +135,21 @@ export function formatTime(seconds: number): string {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
+export function statusText(song: Song): string {
+  switch (song.status) {
+    case 'queued':
+      return 'Väntar på sin tur';
+    case 'downloading':
+      return 'Hämtar ljudet';
+    case 'separating':
+      return `Delar upp i spår, ${Math.round(song.progress * 100)} %`;
+    case 'ready':
+      return 'Klar';
+    case 'error':
+      return song.error ?? 'Något gick fel';
+  }
+}
+
 export function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
@@ -172,6 +187,7 @@ export function useQuiz() {
   const [mashupSongId, setMashupSongId] = useState<string | null>(null);
   const [mashupBusy, setMashupBusy] = useState(false);
   const [mashupError, setMashupError] = useState<string | null>(null);
+  const mashing = mashupSongId !== null || mashupBusy;
   const [preloading, setPreloading] = useState(false);
   const [cachedCount, setCachedCount] = useState(0);
   const [cacheKnown, setCacheKnown] = useState(false);
@@ -558,7 +574,7 @@ export function useQuiz() {
     const engine = mashupRef.current ?? new Mashup();
     mashupRef.current = engine;
     engine.setMaster(heardAmount);
-    if (mashupSongId || mashupBusy) {
+    if (mashing) {
       engine.stop();
       setMashupSongId(null);
       setMashupBusy(false);
@@ -711,8 +727,10 @@ export function useQuiz() {
     exportClip,
     mashupSongId,
     mashupBusy,
+    mashing,
     mashupError,
     toggleMashup,
+    readyTotal,
     preloadLabel,
     preloadDisabled,
     preloadProgress,

@@ -13,8 +13,8 @@ import {
   renameSet,
   spotifyStatus,
 } from './api';
-import { Listen, SoundControls } from './mix-controls';
-import { MIN_CLIP_SECONDS, Quiz, errorMessage, formatTime } from './use-quiz';
+import { Listen, SetTools, SoundControls } from './mix-controls';
+import { MIN_CLIP_SECONDS, Quiz, errorMessage, formatTime, statusText } from './use-quiz';
 import { Waveform } from './waveform';
 
 /** Index där låten ska skjutas in. Listans längd betyder sist. */
@@ -35,21 +35,6 @@ function movedIds(ids: string[], id: string, toIndex: number): string[] | null {
   next.splice(from, 1);
   next.splice(toIndex > from ? toIndex - 1 : toIndex, 0, id);
   return next;
-}
-
-function statusText(song: Song): string {
-  switch (song.status) {
-    case 'queued':
-      return 'Väntar på sin tur';
-    case 'downloading':
-      return 'Hämtar ljudet';
-    case 'separating':
-      return `Delar upp i spår, ${Math.round(song.progress * 100)} %`;
-    case 'ready':
-      return 'Klar';
-    case 'error':
-      return song.error ?? 'Något gick fel';
-  }
 }
 
 export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) {
@@ -76,7 +61,6 @@ export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) 
     // På smal skärm ligger inspektören under listan.
     inspectorRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
-  const readyCount = songsInSet?.filter((song) => song.status === 'ready').length ?? 0;
   const mashupIndex = songsInSet?.findIndex((song) => song.id === mashupSongId) ?? -1;
 
   return (
@@ -94,35 +78,14 @@ export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) 
           </button>
         </header>
         {songsInSet && songsInSet.length > 0 && (
-          <div className="tools">
-            <button
-              type="button"
-              className="pill"
-              onClick={quiz.toggleMashup}
-              disabled={readyCount === 0 && !mashupSongId && !mashupBusy}
-            >
-              {mashupSongId || mashupBusy ? 'Stoppa mashup' : 'Mashup'}
-            </button>
-            <button
-              type="button"
-              className="pill"
-              onClick={quiz.startPreload}
-              disabled={quiz.preloadDisabled}
-            >
-              {quiz.preloadLabel}
-            </button>
-            {quiz.preloadProgress && (
-              <progress value={quiz.preloadProgress.done} max={quiz.preloadProgress.total} />
-            )}
+          <SetTools quiz={quiz}>
             {mashupBusy && !mashupSongId && <p className="hint">Förbereder mashupen.</p>}
             {mashupIndex >= 0 && (
               <p className="hint">
                 Mashup spelar {mashupIndex + 1}. {songsInSet[mashupIndex].title}
               </p>
             )}
-            {quiz.mashupError && <p className="error">{quiz.mashupError}</p>}
-            {quiz.preloadError && <p className="error">{quiz.preloadError}</p>}
-          </div>
+          </SetTools>
         )}
         <AddSong quiz={quiz} />
         <Setlist quiz={quiz} onOpen={openSong} />
