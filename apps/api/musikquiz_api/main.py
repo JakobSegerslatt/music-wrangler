@@ -69,7 +69,7 @@ class LinkRequest(BaseModel):
 def _set(set_id: str) -> QuizSet:
     quiz_set = sets.find(set_id)
     if quiz_set is None:
-        raise HTTPException(404, "Setet finns inte.")
+        raise HTTPException(404, "Spellistan finns inte.")
     return quiz_set
 
 
@@ -78,7 +78,7 @@ def _add_to_set(set_id: str, song_id: str) -> None:
         sets.add_song(set_id, song_id)
     except UnknownSet:
         library.delete(song_id)
-        raise HTTPException(404, "Setet finns inte.") from None
+        raise HTTPException(404, "Spellistan finns inte.") from None
 
 
 @app.post("/api/songs/link")
@@ -209,7 +209,7 @@ def list_sets() -> list[QuizSet]:
 def create_set(request: SetRequest) -> QuizSet:
     name = request.name.strip()
     if not name:
-        raise HTTPException(400, "Setet behöver ett namn.")
+        raise HTTPException(400, "Spellistan behöver ett namn.")
     return sets.create(name)
 
 
@@ -217,11 +217,11 @@ def create_set(request: SetRequest) -> QuizSet:
 def rename_set(set_id: str, request: SetRequest) -> QuizSet:
     name = request.name.strip()
     if not name:
-        raise HTTPException(400, "Setet behöver ett namn.")
+        raise HTTPException(400, "Spellistan behöver ett namn.")
     try:
         return sets.rename(set_id, name)
     except UnknownSet:
-        raise HTTPException(404, "Setet finns inte.") from None
+        raise HTTPException(404, "Spellistan finns inte.") from None
 
 
 @app.delete("/api/sets/{set_id}", status_code=204)
@@ -268,7 +268,7 @@ def reorder_set(set_id: str, request: OrderRequest) -> QuizSet:
     try:
         return sets.reorder(set_id, request.songIds)
     except OrderMismatch:
-        raise HTTPException(400, "Ordningen måste innehålla samma låtar som setet.") from None
+        raise HTTPException(400, "Ordningen måste innehålla samma låtar som spellistan.") from None
 
 
 def _clean_settings(raw: dict[str, float] | None) -> dict[str, float] | None:
@@ -316,7 +316,7 @@ def save_song_setup(set_id: str, song_id: str, request: SetupRequest) -> SongSet
     try:
         return sets.save_setup(set_id, song_id, setup)
     except UnknownSong:
-        raise HTTPException(404, "Låten finns inte i setet.") from None
+        raise HTTPException(404, "Låten finns inte i spellistan.") from None
 
 
 @app.get("/api/songs/{song_id}/stems/{stem}")

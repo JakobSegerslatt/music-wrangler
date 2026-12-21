@@ -77,7 +77,7 @@ class Sets:
             self._sets = [
                 QuizSet(
                     id=uuid.uuid4().hex,
-                    name="Set 1",
+                    name="Spellista 1",
                     created=time.time(),
                     songs=[SongSetup(songId=song_id) for song_id in initial_song_ids or []],
                 )

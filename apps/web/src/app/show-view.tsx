@@ -79,7 +79,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
           Admin
         </button>
         <select
-          aria-label="Set"
+          aria-label="Spellista"
           value={setId ?? ''}
           disabled={!sets || sets.length === 0}
           onChange={(event) => quiz.setSetId(event.target.value)}
@@ -112,7 +112,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
         {songsInSet === null ? (
           <p className="hint">Hämtar låtlistan.</p>
         ) : list.length === 0 ? (
-          <p className="hint">Inga låtar i setet.</p>
+          <p className="hint">Inga låtar i spellistan.</p>
         ) : (
           <>
             <div className="stage">
@@ -221,7 +221,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
           ref={drawerRef}
         >
           <div className="drawer-bar">
-            <h2>{quiz.ownMix ? 'Låtens egen mix' : 'Ljud för hela setet'}</h2>
+            <h2>{quiz.ownMix ? 'Låtens egen mix' : 'Ljud för hela spellistan'}</h2>
             <button type="button" className="pill" onClick={() => setDrawer(false)}>
               Stäng
             </button>

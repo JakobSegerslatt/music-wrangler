@@ -58,7 +58,7 @@ export function AdminView({
   onShow: () => void;
 }) {
   const { activeSet, songsInSet, selected, mashupSongId, mashupBusy } = quiz;
-  /** Högerkolumnen visar antingen setets ljud eller den valda låten. */
+  /** Högerkolumnen visar antingen spellistans ljud eller den valda låten. */
   const [editorTab, setEditorTab] = useState<'set' | 'song'>('set');
   const inspectorRef = useRef<HTMLElement>(null);
   // Första låten som öppnas visas på Låten. Byte mellan låtar lämnar fliken ifred.
@@ -154,7 +154,7 @@ function SetRail({ quiz }: { quiz: Quiz }) {
     if (!activeSet) return;
     if (
       !window.confirm(
-        `Ta bort setet "${activeSet.name}"? Låtarna och ljudfilerna finns kvar.`,
+        `Ta bort spellistan "${activeSet.name}"? Låtarna och ljudfilerna finns kvar.`,
       )
     )
       return;
@@ -168,8 +168,8 @@ function SetRail({ quiz }: { quiz: Quiz }) {
   };
 
   return (
-    <nav className="rail" aria-label="Set">
-      <h2>Set</h2>
+    <nav className="rail" aria-label="Spellistor">
+      <h2>Spellistor</h2>
       {sets?.map((quizSet) => (
         <button
           key={quizSet.id}
@@ -184,14 +184,14 @@ function SetRail({ quiz }: { quiz: Quiz }) {
       ))}
       {draft === null ? (
         <button type="button" className="rail-new" onClick={() => setDraft('')}>
-          + Nytt set
+          + Ny spellista
         </button>
       ) : (
         <form className="rail-form" onSubmit={create}>
           <input
             type="text"
-            placeholder="Namn på setet"
-            aria-label="Namn på setet"
+            placeholder="Namn på spellistan"
+            aria-label="Namn på spellistan"
             value={draft}
             autoFocus
             onChange={(event) => setDraft(event.target.value)}
@@ -214,7 +214,7 @@ function SetRail({ quiz }: { quiz: Quiz }) {
           className="link danger"
           onClick={() => void remove()}
         >
-          Ta bort setet
+          Ta bort spellistan
         </button>
       )}
       {error && <p className="error">{error}</p>}
@@ -244,7 +244,7 @@ function SetName({ quizSet, quiz }: { quizSet: QuizSet; quiz: Quiz }) {
     <div className="set-name">
       <input
         type="text"
-        aria-label="Setets namn"
+        aria-label="Spellistans namn"
         defaultValue={quizSet.name}
         onBlur={(event) => save(event.currentTarget)}
         onKeyDown={(event) => {
@@ -337,7 +337,7 @@ function AddSong({ quiz }: { quiz: Quiz }) {
       importSpotifyPlaylist(url)
         .then((result) => {
           setNotice(
-            `Skapade setet "${result.name}" med ${result.added} låtar.`,
+            `Skapade spellistan "${result.name}" med ${result.added} låtar.`,
           );
           quiz.reloadSets(result.setId);
         })
@@ -431,18 +431,18 @@ function AddSong({ quiz }: { quiz: Quiz }) {
         {!empty && connect}
         {spotify?.connected && (
           <p className="hint">
-            Spotify är kopplat. En spellista skapar ett eget set.
+            Spotify är kopplat. En spellista från Spotify blir en ny spellista här.
           </p>
         )}
         {notice && <p className="hint">{notice}</p>}
         {!setId && sets && (
-          <p className="hint">Skapa ett set innan du lägger till låtar.</p>
+          <p className="hint">Skapa en spellista innan du lägger till låtar.</p>
         )}
         {error && <p className="error">{error}</p>}
       </form>
       {empty && (
         <div className="empty-set">
-          <p>Inga låtar i setet.</p>
+          <p>Inga låtar i spellistan.</p>
           {connect}
         </div>
       )}
@@ -668,10 +668,10 @@ function Inspector({
   const songOpen = activeSet !== null && selected !== null && tab === 'song';
   return (
     <aside className="pane inspector" ref={ref}>
-      {!activeSet && <p className="hint">Skapa ett set för att komma igång.</p>}
+      {!activeSet && <p className="hint">Skapa en spellista för att komma igång.</p>}
       {activeSet && !songOpen && (
         <>
-          <h2>Ljud för hela setet</h2>
+          <h2>Ljud för hela spellistan</h2>
           <SoundControls quiz={quiz} own={false}>
             <Listen quiz={quiz} />
           </SoundControls>
@@ -684,7 +684,7 @@ function Inspector({
             className="link back"
             onClick={() => onTab('set')}
           >
-            ← Setets ljud
+            ← Spellistans ljud
           </button>
           <h2>
             {selected.title}

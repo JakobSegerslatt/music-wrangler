@@ -22,7 +22,7 @@ export interface Ambience {
   url: string;
 }
 
-/** En låt i ett set. Inställningar som är null ärvs från setet. */
+/** En låt i en spellista. Inställningar som är null ärvs från spellistan. */
 export interface SongSetup {
   songId: string;
   settings: Partial<MixSettings> | null;

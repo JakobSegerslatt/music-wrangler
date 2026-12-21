@@ -49,16 +49,16 @@ function applySongOrder(quizSet: QuizSet, songIds: string[]): QuizSet {
   return { ...quizSet, songs: [...ordered, ...rest] };
 }
 
-/** Klipp och eventuell egen mix för en låt. Null-ljud betyder setets ljud. */
+/** Klipp och eventuell egen mix för en låt. Null-ljud betyder spellistans ljud. */
 interface Session {
-  /** Setet låten öppnades i. Sparningen går dit även om man hunnit byta set. */
+  /** Spellistan låten öppnades i. Sparningen går dit även om man hunnit byta spellista. */
   setId: string;
   songId: string;
   settings: MixSettings | null;
   region: Region;
   /** Filnamn för exporten. Null betyder låtens titel. */
   clipName: string | null;
-  /** Eget publikljud. Null betyder setets ljud. */
+  /** Eget publikljud. Null betyder spellistans ljud. */
   ambience: string | null;
 }
 
@@ -452,7 +452,7 @@ export function useQuiz() {
           .then(() => setSaveError(null))
           .catch((cause) => {
             const message = cause instanceof Error ? cause.message : '';
-            if (!message.includes('finns inte i setet')) {
+            if (!message.startsWith('Låten finns inte i')) {
               setSaveError('Inställningarna kunde inte sparas.');
             }
           }),
@@ -680,7 +680,7 @@ export function useQuiz() {
     });
   };
 
-  /** Hämtar om listorna. selectSetId väljer det setet efteråt. */
+  /** Hämtar om listorna. selectSetId väljer den spellistan efteråt. */
   const reloadSets = (selectSetId?: string) => {
     void refresh().then(() => {
       if (selectSetId) setSetId(selectSetId);

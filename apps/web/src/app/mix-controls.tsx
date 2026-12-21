@@ -167,7 +167,7 @@ export function Listen({ quiz }: { quiz: Quiz }) {
 }
 
 /**
- * Lägen, publikljud och finjustering för setet, eller för den öppna låtens egna mix.
+ * Lägen, publikljud och finjustering för spellistan, eller för den öppna låtens egna mix.
  * children hamnar under lägena och dämpas inte när originalet spelas.
  */
 export function SoundControls({
@@ -192,7 +192,7 @@ export function SoundControls({
     <div className="sound">
       <p className="hint">
         {ownMix
-          ? 'Bara den här låten. De andra låtarna behåller setets ljud.'
+          ? 'Bara den här låten. De andra låtarna behåller spellistans ljud.'
           : 'Gäller alla låtar som inte har en egen mix.'}
       </p>
       {!fineOnly && (
@@ -292,7 +292,7 @@ export function MixControls({ settings, onChange, crowdUnavailable }: MixControl
   );
 }
 
-/** Mashup och förladdning för hela setet. children hamnar under knapparna. */
+/** Mashup och förladdning för hela spellistan. children hamnar under knapparna. */
 export function SetTools({ quiz, children }: { quiz: Quiz; children?: ReactNode }) {
   return (
     <div className="tools">
