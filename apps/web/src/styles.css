@@ -857,6 +857,15 @@ h2 .chip-tag {
   font-size: 4rem;
 }
 
+.stage-center .waveform {
+  width: min(560px, 70vw);
+  height: 72px;
+}
+
+.waveform.readonly {
+  cursor: default;
+}
+
 .show-time {
   margin: 0;
   color: var(--muted);

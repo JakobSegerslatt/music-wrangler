@@ -1,6 +1,7 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { MasterSlider, OriginalCheck, Presets, SetTools, SoundControls } from './mix-controls';
 import { goBack, navigate, useRoute } from './route';
+import { Waveform } from './waveform';
 import { Quiz, formatTime, statusText } from './use-quiz';
 
 /** Quizet på scen, en låt i taget. Titeln är dold tills den visas. */
@@ -25,6 +26,8 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
     current && session?.songId === current.id
       ? session.region
       : (activeSet?.songs.find((entry) => entry.songId === current?.id)?.region ?? null);
+  const wave =
+    !mashing && quiz.load.status === 'ready' && session?.songId === current?.id ? quiz.load : null;
   const loading = quiz.load.status === 'loading' && current?.id === selectedId;
   const loadError =
     quiz.load.status === 'error' && current?.id === selectedId ? quiz.load.message : null;
@@ -140,22 +143,31 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
                 >
                   <span>{loading ? '…' : playing || mashing ? '❚❚' : '▶'}</span>
                 </button>
-                <p className="show-time">
-                  {mashing ? (
-                    mashupBusy && !mashupSongId ? (
-                      'Förbereder mashupen'
-                    ) : current ? (
-                      `Mashup · låt ${index + 1}`
+                {wave && session ? (
+                  <Waveform
+                    peaks={wave.peaks}
+                    duration={wave.duration}
+                    region={session.region}
+                    getPosition={getPosition}
+                  />
+                ) : (
+                  <p className="show-time">
+                    {mashing ? (
+                      mashupBusy && !mashupSongId ? (
+                        'Förbereder mashupen'
+                      ) : current ? (
+                        `Mashup · låt ${index + 1}`
+                      ) : (
+                        'Mashup'
+                      )
                     ) : (
-                      'Mashup'
-                    )
-                  ) : (
-                    <>
-                      <span ref={clockRef}>{playing ? '' : formatTime(region?.start ?? 0)}</span>
-                      {region && ` · klipp ${formatTime(region.start)}–${formatTime(region.end)}`}
-                    </>
-                  )}
-                </p>
+                      <>
+                        <span ref={clockRef}>{playing ? '' : formatTime(region?.start ?? 0)}</span>
+                        {region && ` · klipp ${formatTime(region.start)}–${formatTime(region.end)}`}
+                      </>
+                    )}
+                  </p>
+                )}
                 {ready.length === 0 && <p className="hint">Ingen låt är klar att spela än.</p>}
                 {loadError && (
                   <p className="error">

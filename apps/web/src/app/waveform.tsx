@@ -8,7 +8,8 @@ interface WaveformProps {
   peaks: Float32Array;
   duration: number;
   region: Region;
-  onRegionChange: (region: Region) => void;
+  /** Utan den är vågformen bara en visning. */
+  onRegionChange?: (region: Region) => void;
   /** Aktuell uppspelningsposition i sekunder, eller null när inget spelas. */
   getPosition: () => number | null;
 }
@@ -101,7 +102,7 @@ export function Waveform({
     const b = timeAt(event.clientX);
     const start = Math.min(a, b);
     const end = Math.max(a, b);
-    if (end - start >= MIN_REGION_SECONDS) onRegionChange({ start, end });
+    if (end - start >= MIN_REGION_SECONDS) onRegionChange?.({ start, end });
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -111,19 +112,21 @@ export function Waveform({
     // Ett klick utan att dra flyttar avsnittet och behåller längden.
     const length = region.end - region.start;
     const start = Math.min(timeAt(event.clientX), Math.max(0, duration - length));
-    onRegionChange({ start, end: Math.min(start + length, duration) });
+    onRegionChange?.({ start, end: Math.min(start + length, duration) });
   };
 
   return (
     <canvas
       ref={canvasRef}
-      className="waveform"
+      className={onRegionChange ? 'waveform' : 'waveform readonly'}
       role="img"
       aria-label="Vågform över låten med det markerade klippet"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={() => (drag.current = null)}
+      {...(onRegionChange && {
+        onPointerDown,
+        onPointerMove,
+        onPointerUp,
+        onPointerCancel: () => (drag.current = null),
+      })}
     />
   );
 }
