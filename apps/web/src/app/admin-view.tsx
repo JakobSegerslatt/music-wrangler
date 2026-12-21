@@ -1,4 +1,11 @@
-import { FormEvent, PointerEvent, Ref, useEffect, useRef, useState } from 'react';
+import {
+  FormEvent,
+  PointerEvent,
+  Ref,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   QuizSet,
   Song,
@@ -14,7 +21,13 @@ import {
   spotifyStatus,
 } from './api';
 import { Listen, SetTools, SoundControls } from './mix-controls';
-import { MIN_CLIP_SECONDS, Quiz, errorMessage, formatTime, statusText } from './use-quiz';
+import {
+  MIN_CLIP_SECONDS,
+  Quiz,
+  errorMessage,
+  formatTime,
+  statusText,
+} from './use-quiz';
 import { Waveform } from './waveform';
 
 /** Index där låten ska skjutas in. Listans längd betyder sist. */
@@ -37,7 +50,13 @@ function movedIds(ids: string[], id: string, toIndex: number): string[] | null {
   return next;
 }
 
-export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) {
+export function AdminView({
+  quiz,
+  onShow,
+}: {
+  quiz: Quiz;
+  onShow: () => void;
+}) {
   const { activeSet, songsInSet, selected, mashupSongId, mashupBusy } = quiz;
   /** Högerkolumnen visar antingen setets ljud eller den valda låten. */
   const [editorTab, setEditorTab] = useState<'set' | 'song'>('set');
@@ -61,7 +80,8 @@ export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) 
     // På smal skärm ligger inspektören under listan.
     inspectorRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
-  const mashupIndex = songsInSet?.findIndex((song) => song.id === mashupSongId) ?? -1;
+  const mashupIndex =
+    songsInSet?.findIndex((song) => song.id === mashupSongId) ?? -1;
 
   return (
     <div className="admin">
@@ -69,7 +89,11 @@ export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) 
       <main className="pane setlist">
         <header className="setlist-head">
           {activeSet ? (
-            <SetName key={`${activeSet.id}:${activeSet.name}`} quizSet={activeSet} quiz={quiz} />
+            <SetName
+              key={`${activeSet.id}:${activeSet.name}`}
+              quizSet={activeSet}
+              quiz={quiz}
+            />
           ) : (
             <h1>Musikquiz</h1>
           )}
@@ -80,7 +104,9 @@ export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) 
         {quiz.serverError && <p className="error">{quiz.serverError}</p>}
         {songsInSet && songsInSet.length > 0 && (
           <SetTools quiz={quiz}>
-            {mashupBusy && !mashupSongId && <p className="hint">Förbereder mashupen.</p>}
+            {mashupBusy && !mashupSongId && (
+              <p className="hint">Förbereder mashupen.</p>
+            )}
             {mashupIndex >= 0 && (
               <p className="hint">
                 Mashup spelar {mashupIndex + 1}. {songsInSet[mashupIndex].title}
@@ -91,7 +117,12 @@ export function AdminView({ quiz, onShow }: { quiz: Quiz; onShow: () => void }) 
         <AddSong quiz={quiz} />
         <Setlist quiz={quiz} onOpen={openSong} />
       </main>
-      <Inspector quiz={quiz} tab={editorTab} onTab={setEditorTab} ref={inspectorRef} />
+      <Inspector
+        quiz={quiz}
+        tab={editorTab}
+        onTab={setEditorTab}
+        ref={inspectorRef}
+      />
     </div>
   );
 }
@@ -121,7 +152,11 @@ function SetRail({ quiz }: { quiz: Quiz }) {
 
   const remove = async () => {
     if (!activeSet) return;
-    if (!window.confirm(`Ta bort setet "${activeSet.name}"? Låtarna och ljudfilerna finns kvar.`))
+    if (
+      !window.confirm(
+        `Ta bort setet "${activeSet.name}"? Låtarna och ljudfilerna finns kvar.`,
+      )
+    )
       return;
     setError(null);
     try {
@@ -161,7 +196,11 @@ function SetRail({ quiz }: { quiz: Quiz }) {
             autoFocus
             onChange={(event) => setDraft(event.target.value)}
           />
-          <button type="submit" className="pill" disabled={busy || !draft.trim()}>
+          <button
+            type="submit"
+            className="pill"
+            disabled={busy || !draft.trim()}
+          >
             Skapa
           </button>
           <button type="button" className="pill" onClick={() => setDraft(null)}>
@@ -170,7 +209,11 @@ function SetRail({ quiz }: { quiz: Quiz }) {
         </form>
       )}
       {activeSet && (
-        <button type="button" className="link danger" onClick={() => void remove()}>
+        <button
+          type="button"
+          className="link danger"
+          onClick={() => void remove()}
+        >
           Ta bort setet
         </button>
       )}
@@ -223,8 +266,12 @@ function AddSong({ quiz }: { quiz: Quiz }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [spotify, setSpotify] = useState<{ configured: boolean; connected: boolean } | null>(null);
+  const [spotify, setSpotify] = useState<{
+    configured: boolean;
+    connected: boolean;
+  } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const empty = quiz.songsInSet?.length === 0;
   const elsewhere = (quiz.songs ?? []).filter(
     (song) => !activeSet?.songs.some((entry) => entry.songId === song.id),
   );
@@ -233,7 +280,11 @@ function AddSong({ quiz }: { quiz: Quiz }) {
     let cancelled = false;
     spotifyStatus()
       .then((status) => {
-        if (!cancelled) setSpotify({ configured: status.configured, connected: status.connected });
+        if (!cancelled)
+          setSpotify({
+            configured: status.configured,
+            connected: status.connected,
+          });
       })
       .catch(() => {
         if (!cancelled) setSpotify(null);
@@ -241,7 +292,9 @@ function AddSong({ quiz }: { quiz: Quiz }) {
     const params = new URLSearchParams(window.location.search);
     const spotifyResult = params.get('spotify');
     if (spotifyResult === 'connected') {
-      setNotice('Spotify är kopplat. Klistra in en spellista och tryck Lägg till.');
+      setNotice(
+        'Spotify är kopplat. Klistra in en spellista och tryck Lägg till.',
+      );
       setSpotify({ configured: true, connected: true });
     } else if (spotifyResult === 'error') {
       setError(params.get('message') || 'Spotify-inloggningen misslyckades.');
@@ -250,7 +303,11 @@ function AddSong({ quiz }: { quiz: Quiz }) {
       params.delete('spotify');
       params.delete('message');
       const query = params.toString();
-      window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${query ? `?${query}` : ''}`,
+      );
     }
     return () => {
       cancelled = true;
@@ -279,7 +336,9 @@ function AddSong({ quiz }: { quiz: Quiz }) {
     if (spotifyPlaylist) {
       importSpotifyPlaylist(url)
         .then((result) => {
-          setNotice(`Skapade setet "${result.name}" med ${result.added} låtar.`);
+          setNotice(
+            `Skapade setet "${result.name}" med ${result.added} låtar.`,
+          );
           quiz.reloadSets(result.setId);
         })
         .catch((cause) => {
@@ -287,7 +346,9 @@ function AddSong({ quiz }: { quiz: Quiz }) {
           setError(message);
           if (/koppla spotify/i.test(message)) {
             setSpotify((current) =>
-              current ? { ...current, connected: false } : { configured: true, connected: false },
+              current
+                ? { ...current, connected: false }
+                : { configured: true, connected: false },
             );
           }
         })
@@ -297,82 +358,105 @@ function AddSong({ quiz }: { quiz: Quiz }) {
     if (setId) run(addFromLink(url, setId).then((song) => song.id));
   };
 
+  const connect = spotify?.configured && !spotify.connected && (
+    <a className="spotify-connect" href="/api/spotify/login">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="12" />
+        <path d="M6 9.2c4-1.2 8.6-.8 12 1.2M6.7 12.6c3.3-.9 7-.6 9.9 1.1M7.4 15.8c2.6-.7 5.4-.4 7.7.9" />
+      </svg>
+      Koppla Spotify
+    </a>
+  );
+
   return (
-    <form className="add" onSubmit={submitLink}>
-      <div className="add-row">
-        <input
-          type="url"
-          aria-label="Lägg till en låt"
-          placeholder="Klistra in YouTube-länk eller Spotify-spellista"
-          value={link}
-          onChange={(event) => setLink(event.target.value)}
-          disabled={busy || !setId}
-        />
-        <button
-          type="submit"
-          className="pill"
-          disabled={busy || !link.trim() || (!setId && !isSpotifyPlaylist(link))}
-        >
-          Lägg till
-        </button>
-        <button
-          type="button"
-          className="link"
-          disabled={busy || !setId}
-          onClick={() => fileInput.current?.click()}
-        >
-          eller ladda upp en fil
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="audio/*,video/*"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (file && setId) run(addFromFile(file, setId).then((song) => song.id));
-          }}
-        />
-      </div>
-      {elsewhere.length > 0 && setId && (
-        <select
-          aria-label="Lägg till en låt som redan finns"
-          value=""
-          disabled={busy}
-          onChange={(event) => {
-            const songId = event.target.value;
-            if (songId) run(addSongToSet(setId, songId).then(() => songId));
-          }}
-        >
-          <option value="">+ Lägg till en låt från biblioteket</option>
-          {elsewhere.map((song) => (
-            <option key={song.id} value={song.id}>
-              {song.title}
-            </option>
-          ))}
-        </select>
+    <>
+      <form className="add" onSubmit={submitLink}>
+        <div className="add-row">
+          <input
+            type="url"
+            aria-label="Lägg till en låt"
+            placeholder="Klistra in YouTube-länk eller Spotify-spellista"
+            value={link}
+            onChange={(event) => setLink(event.target.value)}
+            disabled={busy || !setId}
+          />
+          <button
+            type="submit"
+            className="pill"
+            disabled={
+              busy || !link.trim() || (!setId && !isSpotifyPlaylist(link))
+            }
+          >
+            Lägg till
+          </button>
+          <button
+            type="button"
+            className="link"
+            disabled={busy || !setId}
+            onClick={() => fileInput.current?.click()}
+          >
+            eller ladda upp en fil
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="audio/*,video/*"
+            hidden
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file && setId)
+                run(addFromFile(file, setId).then((song) => song.id));
+            }}
+          />
+        </div>
+        {elsewhere.length > 0 && setId && (
+          <select
+            aria-label="Lägg till en låt som redan finns"
+            value=""
+            disabled={busy}
+            onChange={(event) => {
+              const songId = event.target.value;
+              if (songId) run(addSongToSet(setId, songId).then(() => songId));
+            }}
+          >
+            <option value="">+ Lägg till en låt från biblioteket</option>
+            {elsewhere.map((song) => (
+              <option key={song.id} value={song.id}>
+                {song.title}
+              </option>
+            ))}
+          </select>
+        )}
+        {!empty && connect}
+        {spotify?.connected && (
+          <p className="hint">
+            Spotify är kopplat. En spellista skapar ett eget set.
+          </p>
+        )}
+        {notice && <p className="hint">{notice}</p>}
+        {!setId && sets && (
+          <p className="hint">Skapa ett set innan du lägger till låtar.</p>
+        )}
+        {error && <p className="error">{error}</p>}
+      </form>
+      {empty && (
+        <div className="empty-set">
+          <p>Inga låtar i setet.</p>
+          {connect}
+        </div>
       )}
-      {spotify?.configured && !spotify.connected && (
-        <a className="spotify-connect" href="/api/spotify/login">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="12" />
-            <path d="M6 9.2c4-1.2 8.6-.8 12 1.2M6.7 12.6c3.3-.9 7-.6 9.9 1.1M7.4 15.8c2.6-.7 5.4-.4 7.7.9" />
-          </svg>
-          Koppla Spotify
-        </a>
-      )}
-      {spotify?.connected && (
-        <p className="hint">Spotify är kopplat. En spellista skapar ett eget set.</p>
-      )}
-      {notice && <p className="hint">{notice}</p>}
-      {!setId && sets && <p className="hint">Skapa ett set innan du lägger till låtar.</p>}
-      {error && <p className="error">{error}</p>}
-    </form>
+    </>
   );
 }
 
-function Setlist({ quiz, onOpen }: { quiz: Quiz; onOpen: (id: string) => void }) {
+function Setlist({
+  quiz,
+  onOpen,
+}: {
+  quiz: Quiz;
+  onOpen: (id: string) => void;
+}) {
   const { songsInSet: songs, activeSet, selectedId, mashupSongId } = quiz;
   const listRef = useRef<HTMLOListElement>(null);
   const draggingId = useRef<string | null>(null);
@@ -381,11 +465,13 @@ function Setlist({ quiz, onOpen }: { quiz: Quiz; onOpen: (id: string) => void })
 
   useEffect(() => {
     if (!mashupSongId) return;
-    document.getElementById(`song-${mashupSongId}`)?.scrollIntoView({ block: 'nearest' });
+    document
+      .getElementById(`song-${mashupSongId}`)
+      ?.scrollIntoView({ block: 'nearest' });
   }, [mashupSongId]);
 
   if (songs === null) return null;
-  if (songs.length === 0) return <p className="hint">Inga låtar i setet.</p>;
+  if (songs.length === 0) return null;
 
   const beginDrag = (event: PointerEvent<HTMLButtonElement>, id: string) => {
     if (event.button !== 0 || !listRef.current || songs.length < 2) return;
@@ -406,7 +492,12 @@ function Setlist({ quiz, onOpen }: { quiz: Quiz; onOpen: (id: string) => void })
       const top = Math.max(rect.top, 0);
       const bottom = Math.min(rect.bottom, window.innerHeight);
       const edge = 56;
-      const step = event.clientY < top + edge ? -16 : event.clientY > bottom - edge ? 16 : 0;
+      const step =
+        event.clientY < top + edge
+          ? -16
+          : event.clientY > bottom - edge
+            ? 16
+            : 0;
       if (step) {
         pane.scrollTop += step;
         window.scrollBy(0, step);
@@ -438,7 +529,11 @@ function Setlist({ quiz, onOpen }: { quiz: Quiz; onOpen: (id: string) => void })
     void quiz
       .reorder(next)
       .catch((cause) =>
-        setError(cause instanceof Error ? cause.message : 'Ordningen kunde inte sparas.'),
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : 'Ordningen kunde inte sparas.',
+        ),
       );
   };
 
@@ -458,11 +553,18 @@ function Setlist({ quiz, onOpen }: { quiz: Quiz; onOpen: (id: string) => void })
       {error && <p className="error">{error}</p>}
       <ol className={drag ? 'songs reordering' : 'songs'} ref={listRef}>
         {songs.map((song, index) => {
-          const setup = activeSet?.songs.find((entry) => entry.songId === song.id);
+          const setup = activeSet?.songs.find(
+            (entry) => entry.songId === song.id,
+          );
           const region =
-            quiz.session?.songId === song.id ? quiz.session.region : (setup?.region ?? null);
+            quiz.session?.songId === song.id
+              ? quiz.session.region
+              : (setup?.region ?? null);
           const showBefore =
-            drag !== null && drag.over === index && index !== from && index !== from + 1;
+            drag !== null &&
+            drag.over === index &&
+            index !== from &&
+            index !== from + 1;
           const showAfter =
             drag !== null &&
             drag.over === songs.length &&
@@ -498,19 +600,35 @@ function Setlist({ quiz, onOpen }: { quiz: Quiz; onOpen: (id: string) => void })
                 type="button"
                 className="play sm"
                 disabled={song.status !== 'ready'}
-                aria-label={playingThis ? `Pausa ${song.title}` : `Spela ${song.title}`}
-                onClick={() => (playingThis ? quiz.togglePlay() : quiz.playSong(song.id))}
+                aria-label={
+                  playingThis ? `Pausa ${song.title}` : `Spela ${song.title}`
+                }
+                onClick={() =>
+                  playingThis ? quiz.togglePlay() : quiz.playSong(song.id)
+                }
               >
                 {playingThis ? '❚❚' : '▶'}
               </button>
-              <button type="button" className="song-main" onClick={() => onOpen(song.id)}>
+              <button
+                type="button"
+                className="song-main"
+                onClick={() => onOpen(song.id)}
+              >
                 <span className="song-name">{song.title}</span>
                 {song.status !== 'ready' && (
-                  <span className={song.status === 'error' ? 'song-status error' : 'song-status'}>
+                  <span
+                    className={
+                      song.status === 'error'
+                        ? 'song-status error'
+                        : 'song-status'
+                    }
+                  >
                     {statusText(song)}
                   </span>
                 )}
-                {song.status === 'separating' && <progress value={song.progress} max={1} />}
+                {song.status === 'separating' && (
+                  <progress value={song.progress} max={1} />
+                )}
               </button>
               {setup?.settings && <span className="chip-tag">Egen mix</span>}
               {song.status === 'ready' && region && (
@@ -561,12 +679,18 @@ function Inspector({
       )}
       {songOpen && (
         <>
-          <button type="button" className="link back" onClick={() => onTab('set')}>
+          <button
+            type="button"
+            className="link back"
+            onClick={() => onTab('set')}
+          >
             ← Setets ljud
           </button>
           <h2>
             {selected.title}
-            {quiz.mashupSongId === selected.id && <span className="chip-tag">Spelas nu</span>}
+            {quiz.mashupSongId === selected.id && (
+              <span className="chip-tag">Spelas nu</span>
+            )}
           </h2>
           {!quiz.selectedReady && (
             <p className="hint">
@@ -580,7 +704,11 @@ function Inspector({
             <p className="error">Spåren gick inte att ladda. {load.message}</p>
           )}
           {load.status === 'ready' && session && (
-            <SongEditor quiz={quiz} duration={load.duration} peaks={load.peaks} />
+            <SongEditor
+              quiz={quiz}
+              duration={load.duration}
+              peaks={load.peaks}
+            />
           )}
         </>
       )}
@@ -613,7 +741,8 @@ function SongEditor({
           {playing ? '❚❚' : '▶'}
         </button>
         <span className="mono">
-          {formatTime(region.start)}–{formatTime(region.end)} av {formatTime(duration)}
+          {formatTime(region.start)}–{formatTime(region.end)} av{' '}
+          {formatTime(duration)}
         </span>
       </div>
       <Waveform
@@ -637,9 +766,14 @@ function SongEditor({
               const length = region.end - region.start;
               const start = Math.max(
                 0,
-                Math.min(Number(event.target.value), duration - MIN_CLIP_SECONDS),
+                Math.min(
+                  Number(event.target.value),
+                  duration - MIN_CLIP_SECONDS,
+                ),
               );
-              update({ region: { start, end: Math.min(start + length, duration) } });
+              update({
+                region: { start, end: Math.min(start + length, duration) },
+              });
             }}
           />
         </label>
@@ -653,9 +787,15 @@ function SongEditor({
               step={0.5}
               value={Number((region.end - region.start).toFixed(1))}
               onChange={(event) => {
-                const length = Math.max(MIN_CLIP_SECONDS, Number(event.target.value));
+                const length = Math.max(
+                  MIN_CLIP_SECONDS,
+                  Number(event.target.value),
+                );
                 update({
-                  region: { start: region.start, end: Math.min(region.start + length, duration) },
+                  region: {
+                    start: region.start,
+                    end: Math.min(region.start + length, duration),
+                  },
                 });
               }}
             />
@@ -667,7 +807,10 @@ function SongEditor({
               disabled={duration - region.end < 0.05}
               onClick={() =>
                 update({
-                  region: { start: region.start, end: Math.min(region.end + 10, duration) },
+                  region: {
+                    start: region.start,
+                    end: Math.min(region.end + 10, duration),
+                  },
                 })
               }
             >
@@ -685,7 +828,8 @@ function SongEditor({
             if (event.target.checked) {
               update({
                 settings: quiz.setMix,
-                ambience: quiz.activeSet?.ambience ?? quiz.activeAmbience?.name ?? null,
+                ambience:
+                  quiz.activeSet?.ambience ?? quiz.activeAmbience?.name ?? null,
               });
             } else {
               update({ settings: null, ambience: null });
@@ -713,7 +857,9 @@ function SongEditor({
           {quiz.exporting ? 'Exporterar' : 'Exportera mp3'}
         </button>
       </div>
-      {quiz.exportError && <p className="error">Exporten misslyckades. {quiz.exportError}</p>}
+      {quiz.exportError && (
+        <p className="error">Exporten misslyckades. {quiz.exportError}</p>
+      )}
     </>
   );
 }
