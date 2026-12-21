@@ -304,11 +304,6 @@ h2 .chip-tag {
   width: 6.5rem;
 }
 
-.field.grow {
-  flex: 1;
-  min-width: 12rem;
-}
-
 .check {
   display: flex;
   align-items: center;
@@ -336,7 +331,7 @@ h2 .chip-tag {
 }
 
 .sound,
-.sound > div {
+.sound > div:not(.chips) {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
@@ -400,7 +395,6 @@ h2 .chip-tag {
 }
 
 .transport,
-.export,
 .clip-row,
 .tools {
   display: flex;
@@ -409,9 +403,53 @@ h2 .chip-tag {
   gap: 0.75rem;
 }
 
-.transport,
-.export {
+.transport {
   align-items: flex-end;
+}
+
+.song-head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.icon-button {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  min-width: 12rem;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--text);
+  box-shadow: 0 12px 40px #00000080;
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+}
+
+.menu button:hover:not(:disabled) {
+  background: var(--surface-strong);
 }
 
 .length-row {

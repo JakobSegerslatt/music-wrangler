@@ -715,12 +715,15 @@ function Inspector({
       {!activeSet && <p className="hint">Skapa en spellista för att komma igång.</p>}
       {songOpen && (
         <>
-          <h2>
-            {selected.title}
-            {quiz.mashupSongId === selected.id && (
-              <span className="chip-tag">Spelas nu</span>
-            )}
-          </h2>
+          <div className="song-head">
+            <h2>
+              {selected.title}
+              {quiz.mashupSongId === selected.id && (
+                <span className="chip-tag">Spelas nu</span>
+              )}
+            </h2>
+            {editing && <SongMenu quiz={quiz} />}
+          </div>
           {!quiz.selectedReady && (
             <p className="hint">
               {selected.status === 'error'
@@ -759,6 +762,40 @@ function Inspector({
       )}
       {saveError && <p className="error">{saveError}</p>}
     </aside>
+  );
+}
+
+function SongMenu({ quiz }: { quiz: Quiz }) {
+  const menu = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className="icon-button"
+        popoverTarget="song-menu"
+        aria-label="Fler val"
+        onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          menu.current?.style.setProperty('top', `${rect.bottom + 4}px`);
+          menu.current?.style.setProperty('right', `${window.innerWidth - rect.right}px`);
+        }}
+      >
+        ⋮
+      </button>
+      <div ref={menu} id="song-menu" popover="auto" className="menu" role="menu">
+        <button
+          type="button"
+          role="menuitem"
+          disabled={quiz.exporting}
+          onClick={() => {
+            menu.current?.hidePopover();
+            void quiz.exportClip();
+          }}
+        >
+          {quiz.exporting ? 'Exporterar' : 'Exportera till mp3'}
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -884,24 +921,6 @@ function SongEditor({
         Egen mix för den här låten
       </label>
       {session.settings && <SoundControls quiz={quiz} own />}
-      <div className="export">
-        <label className="field grow">
-          Filnamn
-          <input
-            type="text"
-            value={session.clipName ?? selected.title}
-            onChange={(event) => update({ clipName: event.target.value })}
-          />
-        </label>
-        <button
-          type="button"
-          className="pill"
-          disabled={quiz.exporting}
-          onClick={() => void quiz.exportClip()}
-        >
-          {quiz.exporting ? 'Exporterar' : 'Exportera mp3'}
-        </button>
-      </div>
       {quiz.exportError && (
         <p className="error">Exporten misslyckades. {quiz.exportError}</p>
       )}
