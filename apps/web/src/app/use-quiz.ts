@@ -176,7 +176,9 @@ export function useQuiz() {
   const [sets, setSets] = useState<QuizSet[] | null>(null);
   const route = useRoute();
   const [storedSetId] = useState(() => localStorage.getItem(SET_KEY));
-  const setId = route.list ?? storedSetId;
+  const wantedSetId = route.list ?? storedSetId;
+  const setId =
+    sets && !sets.some((quizSet) => quizSet.id === wantedSetId) ? (sets[0]?.id ?? null) : wantedSetId;
   const setSetId = useCallback((id: string | null) => navigate({ list: id, song: null }, 'replace'), []);
   const [serverError, setServerError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(route.song);
@@ -314,10 +316,7 @@ export function useQuiz() {
 
   // Adressen får alltid en giltig spellista, så att varje steg i historiken minns sin.
   useEffect(() => {
-    if (!sets) return;
-    const valid = setId && sets.some((quizSet) => quizSet.id === setId);
-    const id = valid ? setId : (sets[0]?.id ?? null);
-    if (id !== route.list) navigate({ list: id }, 'replace');
+    if (sets && setId !== route.list) navigate({ list: setId }, 'replace');
   }, [sets, setId, route.list]);
 
   useEffect(() => {
