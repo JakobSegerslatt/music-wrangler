@@ -130,7 +130,12 @@ function toSetup(session: Session): SongSetup {
   };
 }
 
-function errorMessage(cause: unknown): string {
+export function formatTime(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+}
+
+export function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
@@ -282,7 +287,7 @@ export function useQuiz() {
     if (!mashupSongId) return;
     setSelectedId(mashupSongId);
     setEditorTab('song');
-    document.querySelector('.editor')?.scrollTo({ top: 0 });
+    document.querySelector('.inspector')?.scrollTo({ top: 0 });
   }, [mashupSongId]);
   const setsRef = useRef(sets);
   setsRef.current = sets;

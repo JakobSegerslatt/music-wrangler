@@ -1,4 +1,6 @@
-import { MixSettings, PRESETS } from '../audio/settings';
+import { ReactNode, useState } from 'react';
+import { MixSettings, ORIGINAL, PRESETS } from '../audio/settings';
+import type { Quiz } from './use-quiz';
 
 interface SliderSpec {
   key: keyof MixSettings;
@@ -11,8 +13,7 @@ interface SliderSpec {
 }
 
 const percent = (value: number) => `${Math.round(value * 100)} %`;
-const decibel = (value: number) =>
-  `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value)} dB`;
+const decibel = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value)} dB`;
 
 const GROUPS: { title: string; sliders: SliderSpec[] }[] = [
   {
@@ -87,7 +88,7 @@ const GROUPS: { title: string; sliders: SliderSpec[] }[] = [
   },
 ];
 
-/** Hur mycket av mixen som hörs. 0 är originalet, 1 är mixen. */
+/** Hur mycket av mixen som hörs. Lätt är originalet, Svårt är hela mixen. */
 export function MasterSlider({
   value,
   onChange,
@@ -96,14 +97,11 @@ export function MasterSlider({
   onChange: (value: number) => void;
 }) {
   return (
-    <label className="slider master-slider">
-      <span className="slider-head">
-        <span>Mixstyrka</span>
-        <output>{percent(value)}</output>
-      </span>
+    <label className="macro">
+      <span>Lätt</span>
       <input
         type="range"
-        aria-label="Mixstyrka"
+        aria-label="Svårighet"
         min={0}
         max={1}
         step={0.01}
@@ -112,8 +110,128 @@ export function MasterSlider({
           onChange(Math.min(1, Math.max(0, Math.round(Number(event.target.value) * 100) / 100)))
         }
       />
-      <span className="slider-hint">0 % är originalet, 100 % mixen</span>
+      <span>Svårt</span>
     </label>
+  );
+}
+
+export function Presets({
+  settings,
+  onChange,
+}: {
+  settings: MixSettings;
+  onChange: (settings: MixSettings) => void;
+}) {
+  const keys = Object.keys(ORIGINAL) as (keyof MixSettings)[];
+  const active = PRESETS.find((preset) =>
+    keys.every((key) => preset.settings[key] === settings[key]),
+  );
+  return (
+    <div className="chips">
+      {PRESETS.map((preset) => (
+        <button
+          key={preset.id}
+          type="button"
+          className={preset === active ? 'chip on' : 'chip'}
+          aria-pressed={preset === active}
+          onClick={() => onChange(preset.settings)}
+        >
+          {preset.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Svårighet och originalet. Gäller allt som spelas, oavsett mix. */
+export function Listen({ quiz }: { quiz: Quiz }) {
+  return (
+    <>
+      <MasterSlider value={quiz.master} onChange={quiz.setMaster} />
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={quiz.original}
+          onChange={(event) => quiz.setOriginal(event.target.checked)}
+        />
+        Lyssna på originalet
+      </label>
+    </>
+  );
+}
+
+/**
+ * Lägen, publikljud och finjustering för setet, eller för den öppna låtens egna mix.
+ * children hamnar under lägena och dämpas inte när originalet spelas.
+ */
+export function SoundControls({
+  quiz,
+  own,
+  children,
+}: {
+  quiz: Quiz;
+  own: boolean;
+  children?: ReactNode;
+}) {
+  const [fine, setFine] = useState(false);
+  const { session, setMix, activeSet, ambience, activeAmbience, original } = quiz;
+  const ownMix = own ? session?.settings : null;
+  const settings = ownMix ?? setMix;
+  const onChange = (next: MixSettings) =>
+    ownMix ? quiz.update({ settings: next }) : quiz.changeSetMix(next);
+  const dim = original ? 'dimmed' : undefined;
+  return (
+    <div className="sound">
+      <p className="hint">
+        {ownMix
+          ? 'Bara den här låten. De andra låtarna behåller setets ljud.'
+          : 'Gäller alla låtar som inte har en egen mix.'}
+      </p>
+      <div className={dim} inert={original}>
+        <Presets settings={settings} onChange={onChange} />
+      </div>
+      {children}
+      <div className={dim} inert={original}>
+        {ambience.length > 1 && (
+          <label className="field">
+            Publikljud
+            <select
+              value={
+                ownMix
+                  ? (session?.ambience ?? activeSet?.ambience ?? activeAmbience?.name ?? '')
+                  : (activeSet?.ambience ?? ambience[0]?.name ?? '')
+              }
+              onChange={(event) => {
+                const name = event.target.value;
+                if (ownMix) quiz.update({ ambience: name });
+                else quiz.changeSetAmbience(name);
+              }}
+            >
+              {ambience.map((item) => (
+                <option key={item.name} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button
+          type="button"
+          className="disclosure"
+          aria-expanded={fine}
+          onClick={() => setFine(!fine)}
+        >
+          {fine ? '▾' : '▸'} Finjustera
+        </button>
+        {fine && (
+          <MixControls
+            settings={settings}
+            onChange={onChange}
+            crowdUnavailable={quiz.crowdUnavailable}
+          />
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -126,48 +244,38 @@ interface MixControlsProps {
 
 export function MixControls({ settings, onChange, crowdUnavailable }: MixControlsProps) {
   return (
-    <div className="mix">
-      <div className="presets">
-        <span className="presets-label">Lägen</span>
-        {PRESETS.map((preset) => (
-          <button key={preset.id} type="button" onClick={() => onChange(preset.settings)}>
-            {preset.label}
-          </button>
-        ))}
-      </div>
-      <div className="groups">
-        {GROUPS.map((group) => (
-          <fieldset key={group.title} className="group">
-            <legend>{group.title}</legend>
-            {group.sliders.map((slider) => {
-              const unavailable = slider.key === 'crowd' ? crowdUnavailable : null;
-              return (
-                <label key={slider.key} className="slider">
-                  <span className="slider-head">
-                    <span>{slider.label}</span>
-                    <output>{slider.format(settings[slider.key])}</output>
-                  </span>
-                  <input
-                    type="range"
-                    aria-label={slider.label}
-                    min={slider.min}
-                    max={slider.max}
-                    step={slider.step}
-                    value={settings[slider.key]}
-                    disabled={unavailable !== null}
-                    onChange={(event) =>
-                      onChange({ ...settings, [slider.key]: Number(event.target.value) })
-                    }
-                  />
-                  {(unavailable ?? slider.hint) && (
-                    <span className="slider-hint">{unavailable ?? slider.hint}</span>
-                  )}
-                </label>
-              );
-            })}
-          </fieldset>
-        ))}
-      </div>
+    <div className="groups">
+      {GROUPS.map((group) => (
+        <fieldset key={group.title} className="group">
+          <legend>{group.title}</legend>
+          {group.sliders.map((slider) => {
+            const unavailable = slider.key === 'crowd' ? crowdUnavailable : null;
+            return (
+              <label key={slider.key} className="slider">
+                <span className="slider-head">
+                  <span>{slider.label}</span>
+                  <output>{slider.format(settings[slider.key])}</output>
+                </span>
+                <input
+                  type="range"
+                  aria-label={slider.label}
+                  min={slider.min}
+                  max={slider.max}
+                  step={slider.step}
+                  value={settings[slider.key]}
+                  disabled={unavailable !== null}
+                  onChange={(event) =>
+                    onChange({ ...settings, [slider.key]: Number(event.target.value) })
+                  }
+                />
+                {(unavailable ?? slider.hint) && (
+                  <span className="slider-hint">{unavailable ?? slider.hint}</span>
+                )}
+              </label>
+            );
+          })}
+        </fieldset>
+      ))}
     </div>
   );
 }
