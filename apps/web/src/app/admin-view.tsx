@@ -21,7 +21,7 @@ import {
   renameSet,
   spotifyStatus,
 } from './api';
-import { Listen, SetTools, SoundControls } from './mix-controls';
+import { MasterSlider, SetTools, SoundControls } from './mix-controls';
 import { NARROW, goBack, navigate, rememberSpotifyReturn, useRoute } from './route';
 import {
   MIN_CLIP_SECONDS,
@@ -753,7 +753,7 @@ function Inspector({
         <>
           <hr className="divider" />
           <SoundControls quiz={quiz} own={false}>
-            {!editing && <Listen quiz={quiz} />}
+            {!editing && <MasterSlider value={quiz.master} onChange={quiz.setMaster} />}
           </SoundControls>
         </>
       )}
@@ -864,7 +864,7 @@ function SongEditor({
           </span>
         </label>
       </div>
-      <Listen quiz={quiz} />
+      <MasterSlider value={quiz.master} onChange={quiz.setMaster} />
       <label className="check">
         <input
           type="checkbox"

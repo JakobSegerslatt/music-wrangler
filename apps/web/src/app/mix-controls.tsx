@@ -143,32 +143,9 @@ export function Presets({
   );
 }
 
-export function OriginalCheck({ quiz }: { quiz: Quiz }) {
-  return (
-    <label className="check">
-      <input
-        type="checkbox"
-        checked={quiz.original}
-        onChange={(event) => quiz.setOriginal(event.target.checked)}
-      />
-      Lyssna på originalet
-    </label>
-  );
-}
-
-/** Svårighet och originalet. Gäller allt som spelas, oavsett mix. */
-export function Listen({ quiz }: { quiz: Quiz }) {
-  return (
-    <>
-      <MasterSlider value={quiz.master} onChange={quiz.setMaster} />
-      <OriginalCheck quiz={quiz} />
-    </>
-  );
-}
-
 /**
  * Lägen, publikljud och finjustering för spellistan, eller för den öppna låtens egna mix.
- * children hamnar under lägena och dämpas inte när originalet spelas.
+ * children hamnar under lägena.
  */
 export function SoundControls({
   quiz,
@@ -183,23 +160,20 @@ export function SoundControls({
   children?: ReactNode;
 }) {
   const [fine, setFine] = useState(fineOnly);
-  const { session, setMix, activeSet, ambience, activeAmbience, original } = quiz;
+  const { session, setMix, activeSet, ambience, activeAmbience } = quiz;
   const ownMix = own ? quiz.ownMix : null;
   const settings = own ? quiz.mix : setMix;
   const onChange = own ? quiz.changeMix : quiz.changeSetMix;
-  const dim = original ? 'dimmed' : undefined;
   return (
     <div className="sound">
       {ownMix && (
         <p className="hint">Bara den här låten. De andra låtarna behåller spellistans ljud.</p>
       )}
       {!fineOnly && (
-        <div className={dim} inert={original}>
-          <Presets settings={settings} onChange={onChange} />
-        </div>
+        <Presets settings={settings} onChange={onChange} />
       )}
       {children}
-      <div className={dim} inert={original}>
+      <div>
         {ambience.length > 1 && (
           <label className="field">
             Publikljud

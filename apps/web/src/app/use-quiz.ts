@@ -193,7 +193,6 @@ export function useQuiz() {
   const retryLoad = () => setLoadAttempt((attempt) => attempt + 1);
   const [session, setSession] = useState<Session | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [original, setOriginal] = useState(false);
   /** 0–1. Hur mycket av mixen som hörs. Sparad bara i den här webbläsaren. */
   const [master, setMaster] = useState(readMaster);
   const [ambience, setAmbience] = useState<Ambience[]>([]);
@@ -382,7 +381,6 @@ export function useQuiz() {
   // Hämta och avkoda de fyra spåren när en färdig låt väljs.
   useEffect(() => {
     setPlaying(false);
-    setOriginal(false);
     setSession(null);
     setExportError(null);
     if (!selectedId || !selectedReady || !setId) {
@@ -430,18 +428,16 @@ export function useQuiz() {
     session?.songId === selectedId ? session.settings : asSettings(selectedSetup?.settings);
   /** Mixen som hörs för den valda låten. */
   const mix = ownMix ?? setMix;
-  /** Kryssrutan för original vinner över reglaget. */
-  const heardAmount = original ? 0 : master;
   const region = session?.region;
   useEffect(() => {
     if (region) player.setRegion(region);
   }, [region]);
   useEffect(() => {
-    if (session) player.setSettings(blendSettings(mix, heardAmount));
-  }, [session, mix, heardAmount]);
+    if (session) player.setSettings(blendSettings(mix, master));
+  }, [session, mix, master]);
   useEffect(() => {
-    mashupRef.current?.setMaster(heardAmount);
-  }, [heardAmount]);
+    mashupRef.current?.setMaster(master);
+  }, [master]);
   useEffect(() => {
     // Att bara öppna en låt ska inte skriva något till servern.
     if (!session || session === restoredSession.current) return;
@@ -599,7 +595,7 @@ export function useQuiz() {
   const toggleMashup = () => {
     const engine = mashupRef.current ?? new Mashup();
     mashupRef.current = engine;
-    engine.setMaster(heardAmount);
+    engine.setMaster(master);
     if (mashing) {
       engine.stop();
       setMashupSongId(null);
@@ -741,8 +737,6 @@ export function useQuiz() {
     update,
     ready,
     playing,
-    original,
-    setOriginal,
     master,
     setMaster,
     setMix,

@@ -1,5 +1,5 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react';
-import { MasterSlider, OriginalCheck, Presets, SetTools, SoundControls } from './mix-controls';
+import { MasterSlider, Presets, SetTools, SoundControls } from './mix-controls';
 import { goBack, navigate, useRoute } from './route';
 import { Waveform } from './waveform';
 import { Quiz, formatTime, statusText } from './use-quiz';
@@ -198,17 +198,10 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
               </button>
             </div>
 
-            <section
-              className={quiz.original ? 'show-difficulty dimmed' : 'show-difficulty'}
-              aria-label="Svårighet"
-              inert={quiz.original}
-            >
+            <section className="show-difficulty" aria-label="Svårighet">
               <Presets settings={quiz.mix} onChange={quiz.changeMix} />
               <MasterSlider value={quiz.master} onChange={quiz.setMaster} />
             </section>
-            {quiz.original && (
-              <p className="hint">Originalet spelas. Stäng av det under Finjustera.</p>
-            )}
             {quiz.ownMix && <p className="hint">Den här låten har en egen mix.</p>}
             {quiz.saveError && <p className="error">{quiz.saveError}</p>}
 
@@ -249,9 +242,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
               Stäng
             </button>
           </div>
-          <SoundControls quiz={quiz} own fineOnly>
-            <OriginalCheck quiz={quiz} />
-          </SoundControls>
+          <SoundControls quiz={quiz} own fineOnly />
           {quiz.saveError && <p className="error">{quiz.saveError}</p>}
         </aside>
       )}

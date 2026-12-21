@@ -112,10 +112,6 @@ progress {
   white-space: nowrap;
 }
 
-.dimmed {
-  opacity: 0.4;
-}
-
 /* Knappar */
 
 .pill {
