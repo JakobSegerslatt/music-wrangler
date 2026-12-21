@@ -363,13 +363,13 @@ function AddSong({ quiz }: { quiz: Quiz }) {
     const url = link.trim();
     const spotifyPlaylist = isSpotifyPlaylist(url);
     if (!url || (!spotifyPlaylist && !setId)) return;
-    setLink('');
     setBusy(true);
     setError(null);
     setNotice(null);
     if (spotifyPlaylist) {
       importSpotifyPlaylist(url)
         .then((result) => {
+          setLink('');
           setNotice(
             `Skapade spellistan "${result.name}" med ${result.added} låtar.`,
           );
@@ -389,7 +389,14 @@ function AddSong({ quiz }: { quiz: Quiz }) {
         .finally(() => setBusy(false));
       return;
     }
-    if (setId) run(addFromLink(url, setId).then((song) => song.id));
+    // Länken står kvar om det misslyckas, så att man kan försöka igen.
+    if (setId)
+      run(
+        addFromLink(url, setId).then((song) => {
+          setLink('');
+          return song.id;
+        }),
+      );
   };
 
   const connect = spotify?.configured && !spotify.connected && (
