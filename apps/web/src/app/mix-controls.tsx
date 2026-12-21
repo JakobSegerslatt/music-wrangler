@@ -175,10 +175,9 @@ export function SoundControls({
 }) {
   const [fine, setFine] = useState(false);
   const { session, setMix, activeSet, ambience, activeAmbience, original } = quiz;
-  const ownMix = own ? session?.settings : null;
-  const settings = ownMix ?? setMix;
-  const onChange = (next: MixSettings) =>
-    ownMix ? quiz.update({ settings: next }) : quiz.changeSetMix(next);
+  const ownMix = own ? quiz.ownMix : null;
+  const settings = own ? quiz.mix : setMix;
+  const onChange = own ? quiz.changeMix : quiz.changeSetMix;
   const dim = original ? 'dimmed' : undefined;
   return (
     <div className="sound">

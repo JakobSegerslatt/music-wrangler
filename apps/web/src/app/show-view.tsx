@@ -72,8 +72,6 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
     else if (current) quiz.playSong(current.id);
   };
 
-  const ownMix = session?.songId === current?.id && session?.settings != null;
-
   return (
     <div className="show">
       <header className="show-top">
@@ -177,11 +175,19 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
               </button>
             </div>
 
-            <section className="show-difficulty" aria-label="Svårighet">
-              <Presets settings={quiz.setMix} onChange={quiz.changeSetMix} />
+            <section
+              className={quiz.original ? 'show-difficulty dimmed' : 'show-difficulty'}
+              aria-label="Svårighet"
+              inert={quiz.original}
+            >
+              <Presets settings={quiz.mix} onChange={quiz.changeMix} />
               <MasterSlider value={quiz.master} onChange={quiz.setMaster} />
-              {ownMix && <p className="hint">Den här låten har en egen mix.</p>}
             </section>
+            {quiz.original && (
+              <p className="hint">Originalet spelas. Stäng av det under Finjustera.</p>
+            )}
+            {quiz.ownMix && <p className="hint">Den här låten har en egen mix.</p>}
+            {quiz.saveError && <p className="error">{quiz.saveError}</p>}
 
             <nav className="strip" aria-label="Låtar">
               {list.map((song, position) => (
@@ -214,7 +220,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
           ref={drawerRef}
         >
           <div className="drawer-bar">
-            <h2>{ownMix ? 'Låtens egen mix' : 'Ljud för hela setet'}</h2>
+            <h2>{quiz.ownMix ? 'Låtens egen mix' : 'Ljud för hela setet'}</h2>
             <button type="button" className="pill" onClick={() => setDrawer(false)}>
               Stäng
             </button>

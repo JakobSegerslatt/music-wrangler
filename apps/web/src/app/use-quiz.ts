@@ -405,7 +405,12 @@ export function useQuiz() {
     () => asSettings(activeSet?.settings) ?? BEER_TENT,
     [activeSet?.settings],
   );
-  const heardSettings = session?.settings ?? setMix;
+  const selectedSetup = activeSet?.songs.find((entry) => entry.songId === selectedId);
+  /** Den valda låtens egen mix. Sessionen när låten är laddad, annars det som är sparat. */
+  const ownMix =
+    session?.songId === selectedId ? session.settings : asSettings(selectedSetup?.settings);
+  /** Mixen som hörs för den valda låten. */
+  const mix = ownMix ?? setMix;
   /** Kryssrutan för original vinner över reglaget. */
   const heardAmount = original ? 0 : master;
   const region = session?.region;
@@ -413,8 +418,8 @@ export function useQuiz() {
     if (region) player.setRegion(region);
   }, [region]);
   useEffect(() => {
-    if (session) player.setSettings(blendSettings(heardSettings, heardAmount));
-  }, [session, heardSettings, heardAmount]);
+    if (session) player.setSettings(blendSettings(mix, heardAmount));
+  }, [session, mix, heardAmount]);
   useEffect(() => {
     mashupRef.current?.setMaster(heardAmount);
   }, [heardAmount]);
@@ -635,12 +640,15 @@ export function useQuiz() {
   const update = (changes: Partial<Session>) =>
     setSession((current) => (current ? { ...current, ...changes } : current));
 
+  const changeMix = (next: MixSettings) =>
+    ownMix ? update({ settings: next }) : changeSetMix(next);
+
   const exportClip = async () => {
     if (!session || !selected) return;
     setExporting(true);
     setExportError(null);
     try {
-      const rendered = await player.render(session.settings ?? setMix);
+      const rendered = await player.render(mix);
       normalizePeak(rendered, EXPORT_PEAK);
       const mp3 = await convertToMp3(encodeWav(rendered));
       download(mp3, `${toFileName(session.clipName ?? selected.title)}.mp3`);
@@ -716,6 +724,9 @@ export function useQuiz() {
     master,
     setMaster,
     setMix,
+    ownMix,
+    mix,
+    changeMix,
     ambience,
     activeAmbience,
     crowdUnavailable,
