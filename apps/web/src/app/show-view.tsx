@@ -111,7 +111,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
       <div className="show-main" inert={drawer}>
         {quiz.serverError && <p className="error">{quiz.serverError}</p>}
         {songsInSet === null ? (
-          <p className="hint">Hämtar låtlistan.</p>
+          !quiz.serverError && <p className="hint">Hämtar låtlistan.</p>
         ) : !activeSet ? (
           <p className="hint">Det finns ingen spellista. Skapa en under Admin.</p>
         ) : list.length === 0 ? (

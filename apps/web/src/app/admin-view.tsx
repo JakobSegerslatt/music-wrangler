@@ -333,9 +333,6 @@ function AddSong({ quiz }: { quiz: Quiz }) {
     const params = new URLSearchParams(window.location.search);
     const spotifyResult = params.get('spotify');
     if (spotifyResult === 'connected') {
-      setNotice(
-        'Spotify är kopplat. Klistra in en spellista och tryck Lägg till.',
-      );
       setSpotify({ configured: true, connected: true });
     } else if (spotifyResult === 'error') {
       setError(params.get('message') || 'Spotify-inloggningen misslyckades.');
@@ -479,7 +476,7 @@ function AddSong({ quiz }: { quiz: Quiz }) {
         {!empty && connect}
         {spotify?.connected && (
           <p className="hint">
-            Spotify är kopplat. En spellista från Spotify blir en ny spellista här.
+            Spotify är kopplat. Klistra in en länk till en spellista på Spotify så blir den en ny spellista här.
           </p>
         )}
         {notice && <p className="hint">{notice}</p>}
