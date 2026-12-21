@@ -14,7 +14,7 @@ const defaultView = window.matchMedia(NARROW).matches ? 'show' : 'admin';
 const SPOTIFY_RETURN_KEY = 'musikquiz:spotify-return';
 const CHANGE = 'routechange';
 // Vyerna byts ut i stället för att laddas, så webbläsaren vet inte var man var. Admin sköter det själv.
-history.scrollRestoration = 'manual';
+window.history.scrollRestoration = 'manual';
 
 function parseRoute(search: string): Route {
   const params = new URLSearchParams(search);
@@ -36,10 +36,10 @@ function routeSearch(route: Route): string {
 }
 
 export function navigate(changes: Partial<Route>, mode: 'push' | 'replace') {
-  const search = routeSearch({ ...parseRoute(location.search), ...changes });
-  if (search === location.search) return;
-  if (mode === 'push') history.pushState({ previous: location.search }, '', search);
-  else history.replaceState(history.state, '', search);
+  const search = routeSearch({ ...parseRoute(window.location.search), ...changes });
+  if (search === window.location.search) return;
+  if (mode === 'push') window.history.pushState({ previous: window.location.search }, '', search);
+  else window.history.replaceState(window.history.state, '', search);
   window.dispatchEvent(new Event(CHANGE));
 }
 
@@ -48,13 +48,13 @@ export function navigate(changes: Partial<Route>, mode: 'push' | 'replace') {
  * var. Låten jämförs bara om den ingår i changes, eftersom Show byter låt utan nya steg.
  */
 export function goBack(changes: Partial<Route>, fallback: 'push' | 'replace') {
-  const previous: unknown = history.state?.previous;
+  const previous: unknown = window.history.state?.previous;
   if (typeof previous === 'string') {
-    const target = { ...parseRoute(location.search), ...changes };
+    const target = { ...parseRoute(window.location.search), ...changes };
     const before = parseRoute(previous);
     const keys: (keyof Route)[] = ['view', 'list', 'drawer', ...(Object.keys(changes) as (keyof Route)[])];
     if (keys.every((key) => before[key] === target[key])) {
-      history.back();
+      window.history.back();
       return;
     }
   }
@@ -71,17 +71,17 @@ function subscribe(onChange: () => void) {
 }
 
 export function useRoute(): Route {
-  const search = useSyncExternalStore(subscribe, () => location.search);
+  const search = useSyncExternalStore(subscribe, () => window.location.search);
   return useMemo(() => parseRoute(search), [search]);
 }
 
 /** Spotify skickar alltid tillbaka till startsidan. Kom ihåg var man klickade. */
 export function rememberSpotifyReturn() {
-  sessionStorage.setItem(SPOTIFY_RETURN_KEY, location.search);
+  sessionStorage.setItem(SPOTIFY_RETURN_KEY, window.location.search);
 }
 
 // Körs innan appen läser adressen. Svaret från Spotify följer med så att Admin kan visa det.
-const returned = new URLSearchParams(location.search);
+const returned = new URLSearchParams(window.location.search);
 if (returned.has('spotify')) {
   const saved = sessionStorage.getItem(SPOTIFY_RETURN_KEY);
   sessionStorage.removeItem(SPOTIFY_RETURN_KEY);
@@ -90,5 +90,5 @@ if (returned.has('spotify')) {
     const value = returned.get(key);
     if (value !== null) params.set(key, value);
   }
-  history.replaceState(history.state, '', `?${params}`);
+  window.history.replaceState(window.history.state, '', `?${params}`);
 }
