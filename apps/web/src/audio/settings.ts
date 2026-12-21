@@ -67,7 +67,6 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-  { id: 'original', label: '🎵 Original', settings: ORIGINAL },
   { id: 'no-vocals', label: '🎤 Utan sång', settings: { ...ORIGINAL, vocals: 0 } },
   {
     id: 'beer-tent',
