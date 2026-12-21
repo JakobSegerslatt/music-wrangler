@@ -74,6 +74,13 @@ export function AdminView({
     }
   }, [openSongId, selectedId]);
 
+  // En öppen låt som raderas stängs, så att bakåt inte leder till samma vy en gång till.
+  const openSongGone =
+    openSongId !== null && songsInSet !== null && !songsInSet.some((song) => song.id === openSongId);
+  useEffect(() => {
+    if (openSongGone) goBack({ song: null }, 'replace');
+  }, [openSongGone]);
+
   // Tillbaka från Show står allt där det stod.
   useLayoutEffect(() => {
     if (savedScroll) {
