@@ -305,7 +305,7 @@ function AddSong({ quiz }: { quiz: Quiz }) {
     knownSpotify = spotify;
   }, [spotify]);
   const fileInput = useRef<HTMLInputElement>(null);
-  const empty = quiz.songsInSet?.length === 0;
+  const empty = activeSet !== null && quiz.songsInSet?.length === 0;
   const elsewhere = (quiz.songs ?? []).filter(
     (song) => !activeSet?.songs.some((entry) => entry.songId === song.id),
   );

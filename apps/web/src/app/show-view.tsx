@@ -112,8 +112,10 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
         {quiz.serverError && <p className="error">{quiz.serverError}</p>}
         {songsInSet === null ? (
           <p className="hint">Hämtar låtlistan.</p>
+        ) : !activeSet ? (
+          <p className="hint">Det finns ingen spellista. Skapa en under Admin.</p>
         ) : list.length === 0 ? (
-          <p className="hint">Inga låtar i spellistan.</p>
+          <p className="hint">Inga låtar i spellistan. Lägg till dem under Admin.</p>
         ) : (
           <>
             <div className="stage">
@@ -154,6 +156,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
                     </>
                   )}
                 </p>
+                {ready.length === 0 && <p className="hint">Ingen låt är klar att spela än.</p>}
                 {loadError && (
                   <p className="error">
                     Spåren gick inte att ladda. {loadError}{' '}
