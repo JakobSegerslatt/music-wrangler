@@ -154,7 +154,14 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
                     </>
                   )}
                 </p>
-                {loadError && <p className="error">Spåren gick inte att ladda. {loadError}</p>}
+                {loadError && (
+                  <p className="error">
+                    Spåren gick inte att ladda. {loadError}{' '}
+                    <button type="button" className="link" onClick={quiz.retryLoad}>
+                      Försök igen
+                    </button>
+                  </p>
+                )}
                 {current && (
                   <button
                     type="button"

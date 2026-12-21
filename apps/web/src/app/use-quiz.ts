@@ -187,6 +187,8 @@ export function useQuiz() {
     if (route.song) setSelectedId(route.song);
   }
   const [load, setLoad] = useState<LoadState>({ status: 'idle' });
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const retryLoad = () => setLoadAttempt((attempt) => attempt + 1);
   const [session, setSession] = useState<Session | null>(null);
   const [playing, setPlaying] = useState(false);
   const [original, setOriginal] = useState(false);
@@ -417,7 +419,7 @@ export function useQuiz() {
       cancelled = true;
       player.setBuffers(null);
     };
-  }, [selectedId, selectedReady, setId]);
+  }, [selectedId, selectedReady, setId, loadAttempt]);
 
   const setMix = useMemo(
     () => asSettings(activeSet?.settings) ?? BEER_TENT,
@@ -573,6 +575,7 @@ export function useQuiz() {
       return;
     }
     autoplayId.current = id;
+    if (id === selectedId && load.status === 'error') retryLoad();
     setSelectedId(id);
   };
 
@@ -734,6 +737,7 @@ export function useQuiz() {
     selected,
     selectedReady,
     load,
+    retryLoad,
     session,
     update,
     ready,

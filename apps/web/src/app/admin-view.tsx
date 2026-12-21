@@ -733,7 +733,12 @@ function Inspector({
           )}
           {load.status === 'loading' && <p className="hint">Laddar spåren.</p>}
           {load.status === 'error' && (
-            <p className="error">Spåren gick inte att ladda. {load.message}</p>
+            <p className="error">
+              Spåren gick inte att ladda. {load.message}{' '}
+              <button type="button" className="link" onClick={quiz.retryLoad}>
+                Försök igen
+              </button>
+            </p>
           )}
           {load.status === 'ready' && session && (
             <SongEditor
