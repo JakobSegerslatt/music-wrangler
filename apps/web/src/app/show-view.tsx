@@ -1,5 +1,5 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react';
-import { Listen, MasterSlider, Presets, SetTools, SoundControls } from './mix-controls';
+import { MasterSlider, OriginalCheck, Presets, SetTools, SoundControls } from './mix-controls';
 import { Quiz, formatTime, statusText } from './use-quiz';
 
 /** Quizet på scen, en låt i taget. Titeln är dold tills den visas. */
@@ -215,6 +215,7 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
           className="drawer"
           id="show-drawer"
           role="dialog"
+          aria-modal="true"
           aria-label="Finjustera"
           tabIndex={-1}
           ref={drawerRef}
@@ -225,8 +226,8 @@ export function ShowView({ quiz, onAdmin }: { quiz: Quiz; onAdmin: () => void })
               Stäng
             </button>
           </div>
-          <SoundControls quiz={quiz} own>
-            <Listen quiz={quiz} />
+          <SoundControls quiz={quiz} own fineOnly>
+            <OriginalCheck quiz={quiz} />
           </SoundControls>
           {quiz.saveError && <p className="error">{quiz.saveError}</p>}
         </aside>

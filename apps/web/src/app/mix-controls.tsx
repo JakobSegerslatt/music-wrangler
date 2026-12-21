@@ -143,19 +143,25 @@ export function Presets({
   );
 }
 
+export function OriginalCheck({ quiz }: { quiz: Quiz }) {
+  return (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={quiz.original}
+        onChange={(event) => quiz.setOriginal(event.target.checked)}
+      />
+      Lyssna på originalet
+    </label>
+  );
+}
+
 /** Svårighet och originalet. Gäller allt som spelas, oavsett mix. */
 export function Listen({ quiz }: { quiz: Quiz }) {
   return (
     <>
       <MasterSlider value={quiz.master} onChange={quiz.setMaster} />
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={quiz.original}
-          onChange={(event) => quiz.setOriginal(event.target.checked)}
-        />
-        Lyssna på originalet
-      </label>
+      <OriginalCheck quiz={quiz} />
     </>
   );
 }
@@ -167,13 +173,16 @@ export function Listen({ quiz }: { quiz: Quiz }) {
 export function SoundControls({
   quiz,
   own,
+  fineOnly = false,
   children,
 }: {
   quiz: Quiz;
   own: boolean;
+  /** Lägena syns redan bredvid. Visar finjusteringen utfälld i stället. */
+  fineOnly?: boolean;
   children?: ReactNode;
 }) {
-  const [fine, setFine] = useState(false);
+  const [fine, setFine] = useState(fineOnly);
   const { session, setMix, activeSet, ambience, activeAmbience, original } = quiz;
   const ownMix = own ? quiz.ownMix : null;
   const settings = own ? quiz.mix : setMix;
@@ -186,9 +195,11 @@ export function SoundControls({
           ? 'Bara den här låten. De andra låtarna behåller setets ljud.'
           : 'Gäller alla låtar som inte har en egen mix.'}
       </p>
-      <div className={dim} inert={original}>
-        <Presets settings={settings} onChange={onChange} />
-      </div>
+      {!fineOnly && (
+        <div className={dim} inert={original}>
+          <Presets settings={settings} onChange={onChange} />
+        </div>
+      )}
       {children}
       <div className={dim} inert={original}>
         {ambience.length > 1 && (
@@ -214,14 +225,16 @@ export function SoundControls({
             </select>
           </label>
         )}
-        <button
-          type="button"
-          className="disclosure"
-          aria-expanded={fine}
-          onClick={() => setFine(!fine)}
-        >
-          {fine ? '▾' : '▸'} Finjustera
-        </button>
+        {!fineOnly && (
+          <button
+            type="button"
+            className="disclosure"
+            aria-expanded={fine}
+            onClick={() => setFine(!fine)}
+          >
+            {fine ? '▾' : '▸'} Finjustera
+          </button>
+        )}
         {fine && (
           <MixControls
             settings={settings}
